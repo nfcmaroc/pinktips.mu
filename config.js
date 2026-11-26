@@ -19,8 +19,8 @@ const CONFIG = {
   // Google Analytics 4 Measurement ID (analytics.google.com > Admin > Data streams). Empty = off.
   analytics: "G-3HSSHNN15C",
 
-  // Address of the "is she live on TikTok?" Apps Script (live-script/Code.gs, Deploy > Web app URL). Empty = banner off.
-  liveApi: "",
+  // Address of the "is she live on TikTok?" Cloudflare Worker (live-worker/worker.js). Empty = banner off.
+  liveApi: "https://pinktips-live.cachets-maroc.workers.dev/",
 
   metaPixel: "1186006247095459",
   tiktokPixel: "",
