@@ -1,6 +1,6 @@
 // "En direct sur TikTok" banner (glass pill, bottom of the screen). Hidden unless she is live.
-// Today it only shows with ?livetest=1 in the address (to check the look) or CONFIG.live = true.
-// The automatic live detector will call showLive() later; nothing else on the site depends on this file.
+// It shows when CONFIG.liveApi (the checker script) says she is live, or with ?livetest=1 in the address (to check the look).
+// Nothing else on the site depends on this file.
 (function () {
   if (typeof CONFIG === "undefined") return;
   const test = /[?&]livetest=1\b/.test(location.search);
@@ -44,6 +44,22 @@
     document.body.appendChild(box);
   }
 
-  window.showLive = showLive;
-  if (test || CONFIG.live === true) showLive();
+  function hideLive() {
+    const b = document.getElementById("liveBanner");
+    if (b) b.remove();
+  }
+
+  // Ask the checker now and then; show or hide the pill as her live starts or ends. Fails quietly: no answer = no banner.
+  function check() {
+    if (document.hidden) return;
+    fetch(CONFIG.liveApi, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (d && d.live) showLive(); else hideLive(); })
+      .catch(() => {});
+  }
+
+  if (test) showLive();
+  else if (CONFIG.liveApi) {
+    addEventListener("load", () => setTimeout(() => { check(); setInterval(check, 90000); }, 3000));
+  }
 })();
