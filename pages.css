@@ -62,3 +62,5 @@ body.pg { background: var(--petal); color: var(--ink); }
 .sz-err { color: #b3261e; font-size: .85rem; margin: .3rem 0 0; }
 .sz-title { margin: 1rem 0 .3rem; font-weight: 500; }
 .sizes.left { justify-content: flex-start; }
+.szg { flex-basis: 100%; text-align: center; font-size: .78rem; color: var(--rose-text); text-decoration: underline; text-underline-offset: 3px; }
+.sizes.left .szg { text-align: left; margin-top: .15rem; }

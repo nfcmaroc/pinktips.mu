@@ -16,7 +16,7 @@ const T = {
     msgHello: "Bonjour Pinktips ! Je voudrais commander :", msgDelivery: "Livraison", msgTotal: "Total",
     msgName: "Nom", msgAddress: "Adresse", msgPhone: "Téléphone",
     loadError: "Les produits n'ont pas pu être chargés. Rechargez la page dans un instant.",
-    sizeLabel: "Taille", sizePick: "Choisir une taille", sizeNote: "Taille barrée = rupture de stock", msgSize: "taille",
+    sizeGuide: "Guide des tailles", sizeLabel: "Taille", sizePick: "Choisir une taille", sizeNote: "Taille barrée = rupture de stock", msgSize: "taille",
     returns: "Retours et échanges", addedTitle: "Ajouté au panier ✓", keepShopping: "Continuer mes achats", goCheckout: "Commander",
   },
   en: {
@@ -36,7 +36,7 @@ const T = {
     msgHello: "Hello Pinktips! I would like to order:", msgDelivery: "Delivery", msgTotal: "Total",
     msgName: "Name", msgAddress: "Address", msgPhone: "Phone",
     loadError: "The products could not be loaded. Please reload the page in a moment.",
-    sizeLabel: "Size", sizePick: "Choose a size", sizeNote: "Crossed-out size = sold out", msgSize: "size",
+    sizeGuide: "Size guide", sizeLabel: "Size", sizePick: "Choose a size", sizeNote: "Crossed-out size = sold out", msgSize: "size",
     returns: "Returns and exchanges", addedTitle: "Added to cart ✓", keepShopping: "Keep shopping", goCheckout: "Checkout",
   },
 };
@@ -141,7 +141,7 @@ function sizesHtml(p, i) {
   if (!p.sized || p.soldOut) return "";
   const chips = Object.entries(p.sizes).map(([sz, n]) => `<button type="button" class="sz${sel[i] === sz ? " on" : ""}${n > 0 ? "" : " out"}" data-size="${sz}" data-i="${i}" aria-pressed="${sel[i] === sz}" ${n > 0 ? "" : `disabled title="${t("soldOut")}"`}>${sz}</button>`).join("");
   const anyOut = Object.values(p.sizes).some((n) => n <= 0);
-  return `<div class="sizes" role="group" aria-label="${t("sizeLabel")}"><span class="szl">${t("sizeLabel")}</span>${chips}${anyOut ? `<small class="szn">${t("sizeNote")}</small>` : ""}</div>`;
+  return `<div class="sizes" role="group" aria-label="${t("sizeLabel")}"><span class="szl">${t("sizeLabel")}</span>${chips}${anyOut ? `<small class="szn">${t("sizeNote")}</small>` : ""}<a href="#" class="szg" data-guide>${t("sizeGuide")}</a></div>`;
 }
 function addLabel(p, i) { return p.soldOut ? t("soldOut") : p.sized && !sel[i] ? t("sizePick") : t("add"); }
 function renderGrid() {

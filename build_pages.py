@@ -337,7 +337,7 @@ def product_page(p, i):
         szs = ('<p class="sz-title">' + bi("Choisissez votre taille", "Choose your size", "span") + "</p>"
                f'<div class="sizes left" data-sizes role="group">{chips}'
                + ('<small class="szn">' + bi("Taille barrée = rupture de stock", "Crossed-out size = sold out", "span") + "</small>" if anyout else "")
-               + "</div>"
+               + '<a href="#" class="szg" data-guide>' + bi("Guide des tailles", "Size guide", "span") + "</a></div>"
                '<p class="sz-err" data-sizeerr hidden>' + bi("Choisissez d'abord votre taille.", "Please choose your size first.", "span") + "</p>\n")
     facts = ""
     if p["variant"]:
@@ -359,7 +359,7 @@ def product_page(p, i):
             + f'<ul class="facts">{facts}</ul>\n</div>\n</div>\n'
             + "<h2>" + bi("Vous aimerez aussi", "You may also like") + "</h2>\n" + grid(others, "fr")
             + f'<p>{bi("Voir aussi", "See also")} : <a href="{LAND["main"][0]}">faux ongles press-on à l\'île Maurice</a> · <a href="{LAND["main"][1]}">press-on nails in Mauritius</a></p>\n</main>\n'
-            + '<script src="/config.js" defer></script><script src="/product.js" defer></script><script src="/pages.js" defer></script><script src="/live.js" defer></script><script src="/wa.js" defer></script>\n' + footer("fr"))
+            + '<script src="/config.js" defer></script><script src="/product.js" defer></script><script src="/pages.js" defer></script><script src="/live.js" defer></script><script src="/wa.js" defer></script><script src="/guide.js" defer></script>\n' + footer("fr"))
     write(url.strip("/") + "/index.html", body)
     return url
 
