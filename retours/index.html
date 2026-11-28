@@ -36,6 +36,7 @@
   </section>
   <p class="langs"><button data-lang="fr">FR</button> · <button data-lang="en">EN</button></p>
 </main>
+<script src="/config.js" defer></script><script src="/pages.js" defer></script><script src="/wa.js" defer></script>
 <script>
   const show = (l) => { localStorage.lang = l; document.documentElement.lang = l; document.querySelectorAll("[data-l]").forEach((s) => (s.hidden = s.dataset.l !== l)); };
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => show(b.dataset.lang)));

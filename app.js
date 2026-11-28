@@ -16,6 +16,7 @@ const T = {
     msgHello: "Bonjour Pinktips ! Je voudrais commander :", msgDelivery: "Livraison", msgTotal: "Total",
     msgName: "Nom", msgAddress: "Adresse", msgPhone: "Téléphone",
     loadError: "Les produits n'ont pas pu être chargés. Rechargez la page dans un instant.",
+    sizeLabel: "Taille", sizePick: "Choisir une taille", sizeNote: "Taille barrée = rupture de stock", msgSize: "taille",
     returns: "Retours et échanges", addedTitle: "Ajouté au panier ✓", keepShopping: "Continuer mes achats", goCheckout: "Commander",
   },
   en: {
@@ -35,13 +36,18 @@ const T = {
     msgHello: "Hello Pinktips! I would like to order:", msgDelivery: "Delivery", msgTotal: "Total",
     msgName: "Name", msgAddress: "Address", msgPhone: "Phone",
     loadError: "The products could not be loaded. Please reload the page in a moment.",
+    sizeLabel: "Size", sizePick: "Choose a size", sizeNote: "Crossed-out size = sold out", msgSize: "size",
     returns: "Returns and exchanges", addedTitle: "Added to cart ✓", keepShopping: "Keep shopping", goCheckout: "Checkout",
   },
 };
 
 let lang = T[localStorage.lang] ? localStorage.lang : "fr";
 let products = [];
-let cart = JSON.parse(localStorage.cart || "{}"); // { productId: qty }
+let cart = JSON.parse(localStorage.cart || "{}"); // { "productId" or "productId@@size": qty }
+const SEP = "@@";                  // cart key = product id, then @@ and the size when the product has sizes
+const sel = {};                    // size picked on each card (by product index), before it goes in the cart
+const keyOf = (p, size) => (size ? p.id + SEP + size : p.id);
+const stockOf = (p, size) => (p.sized ? p.sizes[size] || 0 : p.stock);
 const $ = (s) => document.querySelector(s);
 const rs = (n) => "Rs " + n.toLocaleString("fr-FR");
 const t = (k) => T[lang][k];
@@ -93,19 +99,29 @@ async function loadProducts() {
   const url = CONFIG.sheet + (CONFIG.sheet.includes("?") ? "&" : "?") + "t=" + Date.now(); // never show an old stock
   const res = await fetch(url);
   if (!res.ok) throw new Error("sheet " + res.status);
-  const rows = parseCSV(await res.text()).slice(1);
-  products = rows.map(([name, variant, price, photo, stock, rupture], i) => ({
-    id: (name + "|" + variant).trim(),
-    name: name.trim(), variant: (variant || "").trim(),
-    price: parseInt(String(price).replace(/\D/g, "")) || 0,
-    photo: (photo || "").trim(),
-    stock: parseInt(stock) || 0,
-    soldOut: !(parseInt(stock) > 0) || /^(true|vrai|oui|x|1)$/i.test((rupture || "").trim()),
-  })).filter((p) => p.name);
-  // drop anything in the cart that vanished or sold out since last visit
-  for (const id in cart) {
+  const all = parseCSV(await res.text());
+  // size columns are found by their header (XS, S, M, L...): a number = stock for that size, 0 = sold out, empty = size not sold
+  const sizeCols = all[0].map((h, i) => [h.trim().toUpperCase(), i]).filter(([h]) => /^(XXS|XS|S|M|L|XL|XXL)$/.test(h));
+  products = all.slice(1).map((r) => {
+    const [name, variant, price, photo, stock, rupture] = r;
+    const sizes = {};
+    for (const [h, i] of sizeCols) if ((r[i] || "").trim() !== "") sizes[h] = Math.max(0, parseInt(r[i]) || 0);
+    const sized = Object.keys(sizes).length > 0;
+    const total = sized ? Object.values(sizes).reduce((x, y) => x + y, 0) : parseInt(stock) || 0;
+    return {
+      id: (name + "|" + variant).trim(),
+      name: name.trim(), variant: (variant || "").trim(),
+      price: parseInt(String(price).replace(/\D/g, "")) || 0,
+      photo: (photo || "").trim(),
+      sizes, sized, stock: total,
+      soldOut: !(total > 0) || /^(true|vrai|oui|x|1)$/i.test((rupture || "").trim()),
+    };
+  }).filter((p) => p.name);
+  // drop anything in the cart that vanished, sold out or lost its size since last visit
+  for (const k in cart) {
+    const [id, size = ""] = k.split(SEP);
     const p = products.find((x) => x.id === id && !x.soldOut);
-    if (!p) delete cart[id]; else cart[id] = Math.min(cart[id], p.stock);
+    if (!p || (p.sized ? !(p.sizes[size] > 0) : size)) delete cart[k]; else cart[k] = Math.min(cart[k], stockOf(p, size));
   }
   save();
 }
@@ -121,6 +137,13 @@ const slug = (s) => s.toLowerCase().replace(/œ/g, "oe").replace(/&/g, "et").nor
 const pageOf = (p) => "p/" + slug(p.name + " " + p.variant) + "/";
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+function sizesHtml(p, i) {
+  if (!p.sized || p.soldOut) return "";
+  const chips = Object.entries(p.sizes).map(([sz, n]) => `<button type="button" class="sz${sel[i] === sz ? " on" : ""}${n > 0 ? "" : " out"}" data-size="${sz}" data-i="${i}" aria-pressed="${sel[i] === sz}" ${n > 0 ? "" : `disabled title="${t("soldOut")}"`}>${sz}</button>`).join("");
+  const anyOut = Object.values(p.sizes).some((n) => n <= 0);
+  return `<div class="sizes" role="group" aria-label="${t("sizeLabel")}"><span class="szl">${t("sizeLabel")}</span>${chips}${anyOut ? `<small class="szn">${t("sizeNote")}</small>` : ""}</div>`;
+}
+function addLabel(p, i) { return p.soldOut ? t("soldOut") : p.sized && !sel[i] ? t("sizePick") : t("add"); }
 function renderGrid() {
   $("#grid").innerHTML = products.map((p, i) => `
     <article class="card${p.soldOut ? " out" : ""}">
@@ -128,19 +151,27 @@ function renderGrid() {
         ${p.soldOut ? `<span class="ribbon">${t("soldOut")}</span>` : ""}</div>
       <h3><a href="${pageOf(p)}">${esc(p.name)}</a></h3>
       ${p.variant ? `<p class="variant">${esc(p.variant)}</p>` : ""}
+      ${sizesHtml(p, i)}
       <p class="price">${rs(p.price)}</p>
-      <button class="btn small" data-add="${i}" ${p.soldOut ? "disabled" : ""}>${p.soldOut ? t("soldOut") : t("add")}</button>
+      <button class="btn small" data-add="${i}" ${p.soldOut || (p.sized && !sel[i]) ? "disabled" : ""}>${addLabel(p, i)}</button>
     </article>`).join("");
+}
+// a size was picked: update only that card, so the others and their fade-in are left alone
+function pickSize(i, size) {
+  sel[i] = size;
+  const card = $("#grid").children[i], p = products[i];
+  card.querySelector(".sizes").outerHTML = sizesHtml(p, i);
+  const b = card.querySelector("[data-add]"); b.disabled = false; b.textContent = addLabel(p, i);
 }
 
 function renderCart() {
-  const items = Object.entries(cart).map(([id, q]) => ({ p: products.find((x) => x.id === id), q })).filter((x) => x.p);
-  const sub = items.reduce((s, x) => s + x.p.price * x.q, 0);
-  $("#count").textContent = items.reduce((s, x) => s + x.q, 0);
-  $("#lines").innerHTML = items.length ? items.map(({ p, q }) => `
+  const items = Object.entries(cart).map(([k, q]) => { const [id, size = ""] = k.split(SEP); return { p: products.find((x) => x.id === id), q, size, k }; }).filter((x) => x.p);
+  const sub = items.reduce((n, x) => n + x.p.price * x.q, 0);
+  $("#count").textContent = items.reduce((n, x) => n + x.q, 0);
+  $("#lines").innerHTML = items.length ? items.map(({ p, q, size, k }) => `
     <li><img src="${esc(small(p.photo))}" width="60" height="60" alt="">
-      <div><b>${esc(p.name)}</b>${p.variant ? `<small>${esc(p.variant)}</small>` : ""}<span>${rs(p.price)}</span></div>
-      <div class="qty"><button data-dec="${esc(p.id)}">−</button><span>${q}</span><button data-inc="${esc(p.id)}" ${q >= p.stock ? "disabled" : ""}>+</button></div></li>`).join("")
+      <div><b>${esc(p.name)}</b>${p.variant ? `<small>${esc(p.variant)}</small>` : ""}${size ? `<small>${t("sizeLabel")} ${esc(size)}</small>` : ""}<span>${rs(p.price)}</span></div>
+      <div class="qty"><button data-dec="${esc(k)}">−</button><span>${q}</span><button data-inc="${esc(k)}" ${q >= stockOf(p, size) ? "disabled" : ""}>+</button></div></li>`).join("")
     : `<li class="empty">${t("empty")}</li>`;
   $("#total").textContent = rs(sub + (items.length ? fee() : 0));
   $("#order").disabled = !items.length;
@@ -166,9 +197,9 @@ function reveal() {
 
 // "added to cart" popup: keep shopping or go to checkout
 let addedTimer;
-function showAdded(p) {
+function showAdded(p, size) {
   $("#addedImg").src = small(p.photo); $("#addedImg").alt = p.name;
-  $("#addedName").textContent = p.name + (p.variant ? " · " + p.variant : "");
+  $("#addedName").textContent = p.name + (p.variant ? " · " + p.variant : "") + (size ? " · " + t("sizeLabel") + " " + size : "");
   $("#added").hidden = false;
   requestAnimationFrame(() => $("#added").classList.add("show"));
   $("#count").parentElement.classList.remove("bump"); void $("#count").offsetWidth; $("#count").parentElement.classList.add("bump");
@@ -195,7 +226,7 @@ function setOpen(open) { $("#cart").hidden = $("#shade").hidden = !open; documen
 
 function whatsappMessage(form) {
   const { items, sub } = renderCart();
-  const lines = items.map(({ p, q }) => `• ${q} × ${p.name}${p.variant ? " (" + p.variant + ")" : ""} – ${rs(p.price)} = ${rs(p.price * q)}`);
+  const lines = items.map(({ p, q, size }) => `• ${q} × ${p.name}${p.variant ? " (" + p.variant + ")" : ""}${size ? " – " + t("msgSize") + " " + size : ""} – ${rs(p.price)} = ${rs(p.price * q)}`);
   const deliv = pickup() ? t("msgPickup") : `${t("shipPost")} ${CONFIG.delivery == null ? t("deliveryTbc") : rs(CONFIG.delivery)}`;
   return [t("msgHello"), "", ...lines, "", `${t("msgDelivery")} : ${deliv}`, `*${t("msgTotal")} : ${rs(sub + fee())}*`, "",
     `${t("msgName")} : ${form.name.value.trim()}`, ...(pickup() ? [] : [`${t("msgAddress")} : ${form.address.value.trim()}`]), `${t("msgPhone")} : ${form.phone.value.trim()}`].join("\n");
@@ -204,8 +235,15 @@ function whatsappMessage(form) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.lang) { lang = localStorage.lang = b.dataset.lang; applyLang(); }
-  if (b.dataset.add) { const p = products[b.dataset.add]; cart[p.id] = Math.min((cart[p.id] || 0) + 1, p.stock); save(); renderCart(); showAdded(p); track("AddToCart", { content_name: p.name, value: p.price, currency: "MUR" }); }
-  if (b.dataset.inc) { const p = products.find((x) => x.id === b.dataset.inc); cart[p.id] = Math.min(cart[p.id] + 1, p.stock); save(); renderCart(); }
+  if (b.dataset.size) pickSize(+b.dataset.i, b.dataset.size);
+  if (b.dataset.add) {
+    const i = +b.dataset.add, p = products[i], size = p.sized ? sel[i] : "";
+    if (p.sized && !size) return;
+    const k = keyOf(p, size);
+    cart[k] = Math.min((cart[k] || 0) + 1, stockOf(p, size)); save(); renderCart(); showAdded(p, size);
+    track("AddToCart", { content_name: p.name + (size ? " " + size : ""), content_ids: [p.id], value: p.price, currency: "MUR" });
+  }
+  if (b.dataset.inc) { const [id, size = ""] = b.dataset.inc.split(SEP), p = products.find((x) => x.id === id); cart[b.dataset.inc] = Math.min(cart[b.dataset.inc] + 1, stockOf(p, size)); save(); renderCart(); }
   if (b.dataset.dec) { if (--cart[b.dataset.dec] <= 0) delete cart[b.dataset.dec]; save(); renderCart(); }
   if (b.id === "openCart") { setOpen(true); track("InitiateCheckout"); }
   if (b.id === "closeCart" || b.id === "keepShopping2") setOpen(false);
@@ -222,6 +260,15 @@ $("#checkout").addEventListener("submit", (e) => {
   // Meta Purchase = the customer sent the order on WhatsApp (payment is made afterwards, outside the site)
   if (window.fbq) fbq("track", "Purchase", { value: sub + fee(), currency: "MUR", content_type: "product", content_ids: items.map(({ p }) => p.id), num_items: items.reduce((n, { q }) => n + q, 0) });
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(whatsappMessage(e.target))}`, "_blank");
+});
+
+// every wa.me link counts as a Meta "Contact" (the order form sends its own Purchase instead); same rule as pages.js
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest('a[href*="wa.me"]');
+  if (!a) return;
+  startPixels();
+  if (window.fbq) fbq("track", "Contact");
+  if (window.gtag) gtag("event", "whatsapp_click", { link_text: (a.textContent || "").trim().slice(0, 40), page: location.pathname });
 });
 
 $("#lnkIg").href = $("#hdrIg").href = CONFIG.instagram; $("#lnkTt").href = $("#hdrTt").href = CONFIG.tiktok; $("#lnkWa").href = "https://wa.me/" + CONFIG.whatsapp;

@@ -17,6 +17,29 @@
   document.querySelectorAll("[data-order][hidden]").forEach((b) => { if (b.dataset.l === "fr") b.dataset.soldout = "1"; });
   show(lang);
 
+  // size choice: the order button needs a size first, and adds it to the WhatsApp message
+  const box = document.querySelector("[data-sizes]");
+  let chosen = "";
+  if (box) box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-size]");
+    if (!b || b.disabled) return;
+    chosen = b.dataset.size;
+    box.querySelectorAll("[data-size]").forEach((c) => { c.classList.toggle("on", c === b); c.setAttribute("aria-pressed", c === b ? "true" : "false"); });
+    document.querySelectorAll("[data-sizeerr]").forEach((x) => (x.hidden = true));
+  });
+  document.querySelectorAll("[data-order][data-needsize]").forEach((a) => {
+    const base = a.getAttribute("href");
+    a.addEventListener("click", (e) => {
+      if (!chosen) {
+        e.preventDefault(); e.stopPropagation(); // no size yet: no chat opened, no Meta Contact counted
+        document.querySelectorAll("[data-sizeerr]").forEach((x) => (x.hidden = false));
+        box.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+      a.href = base + encodeURIComponent(" – " + (a.dataset.l === "en" ? "size " : "taille ") + chosen);
+    });
+  });
+
   function parseCSV(text) {
     const rows = []; let row = [], cell = "", q = false;
     for (let i = 0; i < text.length; i++) {
@@ -35,10 +58,21 @@
     try {
       const res = await fetch(CONFIG.sheet + "&t=" + Date.now());
       if (!res.ok) return;
-      const r = parseCSV(await res.text()).slice(1).find((x) => x[0] && slug(x[0] + " " + x[1]) === here);
+      const all = parseCSV(await res.text());
+      const r = all.slice(1).find((x) => x[0] && slug(x[0] + " " + x[1]) === here);
       if (!r) return;
       const price = parseInt(String(r[2]).replace(/\D/g, "")) || 0;
-      const out = !(parseInt(r[4]) > 0) || /^(true|vrai|oui|x|1)$/i.test((r[5] || "").trim());
+      // size stock from the sheet (header XS, S, M, L...): same rules as the shop page
+      const stocks = {};
+      all[0].forEach((h, i) => { h = h.trim().toUpperCase(); if (/^(XXS|XS|S|M|L|XL|XXL)$/.test(h) && (r[i] || "").trim() !== "") stocks[h] = Math.max(0, parseInt(r[i]) || 0); });
+      const sized = Object.keys(stocks).length > 0;
+      const total = sized ? Object.values(stocks).reduce((x, y) => x + y, 0) : parseInt(r[4]) || 0;
+      const out = !(total > 0) || /^(true|vrai|oui|x|1)$/i.test((r[5] || "").trim());
+      if (sized && box) box.querySelectorAll("[data-size]").forEach((c) => {
+        const n = stocks[c.dataset.size] || 0;
+        c.disabled = n <= 0; c.classList.toggle("out", n <= 0);
+        if (n <= 0 && chosen === c.dataset.size) { chosen = ""; c.classList.remove("on"); c.setAttribute("aria-pressed", "false"); }
+      });
       const p = document.querySelector("[data-price]"); if (p) p.textContent = "Rs " + price;
       const a = document.querySelector("[data-avail]"); if (a) a.classList.toggle("out", out);
       document.querySelectorAll("[data-order]").forEach((b) => { b.dataset.soldout = out ? "1" : "0"; });

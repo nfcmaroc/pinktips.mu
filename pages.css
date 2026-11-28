@@ -50,3 +50,15 @@ body.pg { background: var(--petal); color: var(--ink); }
 .pfoot p { margin: .4rem 0; font-size: .8rem; color: var(--muted); }
 /* phones: menu always on its own row, two lines tall, so the font swap cannot move the page (CLS) */
 @media (max-width: 759px) { .phead nav { flex: 0 0 100%; min-height: 4.8rem; align-content: flex-start; } }
+
+/* size choice (shop cards and product pages) */
+.sizes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .35rem; margin: .1rem 0 .6rem; }
+.szl { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-right: .2rem; }
+.sz { min-width: 2.5rem; height: 2.5rem; padding: 0 .55rem; border-radius: 999px; border: 1px solid var(--pink); background: #fff; color: var(--rose-text); font: 500 .82rem/1 "Jost", system-ui, sans-serif; cursor: pointer; }
+.sz.on { background: var(--rose); border-color: var(--rose); color: #fff; }
+.sz.out, .sz:disabled { border-color: #d9c6ca; color: #b09ea2; background: #f7eff0; text-decoration: line-through; cursor: not-allowed; }
+.sz:focus-visible { outline: 2px solid var(--rose-text); outline-offset: 2px; }
+.szn { flex-basis: 100%; font-size: .72rem; color: var(--muted); }
+.sz-err { color: #b3261e; font-size: .85rem; margin: .3rem 0 0; }
+.sz-title { margin: 1rem 0 .3rem; font-weight: 500; }
+.sizes.left { justify-content: flex-start; }

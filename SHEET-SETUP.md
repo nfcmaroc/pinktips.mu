@@ -36,3 +36,15 @@ After a change in the sheet, the site can take up to 5 minutes to show it. That 
 ## Adding a product later
 Add a new row at the bottom: Name, Variant, Price (number only, e.g. 650), photo link, stock, tick box.
 One row per colour or shape. Never leave an empty row between products.
+
+## Sizes (optional, per product)
+Add the size columns **to the right of Rupture**, with the size as the header: `XS`, `S`, `M`, `L` (`XXS`, `XL`, `XXL` also work).
+For each product, type the stock of each size:
+- a number (for example `4`) = that size is available, with that many in stock;
+- `0` = that size shows as crossed out (rupture) and cannot be ordered;
+- empty = that size is not sold for this product.
+A product with no number in any size column keeps the old behaviour (no size choice, the `Stock` column applies).
+When a product has sizes, the shop and the product page ask for a size first and put it in the WhatsApp message;
+the product is "Rupture de stock" when all its sizes are 0, or when `Rupture` is ticked. The `Stock` column is then ignored.
+After adding or removing size columns for a product, run `python build_pages.py` and `python build.py`, then push.
+Changing a number in a size column needs nothing: the shop and the product pages read it within about 5 minutes.

@@ -34,15 +34,20 @@ def esc(s):
 # ---------------- data ----------------
 raw = urllib.request.urlopen(urllib.request.Request(SHEET, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read().decode("utf-8")
 products = []
-for r in list(csv.reader(io.StringIO(raw)))[1:]:
+sheet_rows = list(csv.reader(io.StringIO(raw)))
+SIZE_COLS = [(h.strip().upper(), i) for i, h in enumerate(sheet_rows[0]) if re.fullmatch(r"(XXS|XS|S|M|L|XL|XXL)", h.strip().upper())]
+for r in sheet_rows[1:]:
     if not r or not r[0].strip():
         continue
     name, var, price, photo, stock, rup = (r + [""] * 6)[:6]
     m = re.search(r"/img/products/([^/]+)\.jpg$", photo)
+    sizes = {h: max(0, int(re.sub(r"\D", "", r[i]) or 0)) for h, i in SIZE_COLS if i < len(r) and r[i].strip() != ""}
+    total = sum(sizes.values()) if sizes else (int(stock) if stock.strip().isdigit() else 0)
     products.append({
         "name": name.strip(), "variant": var.strip(), "price": int(re.sub(r"\D", "", price) or 0),
         "slug": slug(name + " " + var), "photo": photo.strip(), "base": m.group(1) if m else None,
-        "out": not (stock.strip().isdigit() and int(stock) > 0) or rup.strip().lower() in ("true", "vrai", "oui", "x", "1"),
+        "sizes": sizes,
+        "out": not (total > 0) or rup.strip().lower() in ("true", "vrai", "oui", "x", "1"),
         "feet": "pieds" in (name + " " + var).lower(),
     })
 assert products, "no products read from the sheet"
@@ -266,7 +271,7 @@ def landing(lang, key):
             + f"<h2>{esc(how_h)}</h2>\n<ol class=\"steps3\">" + "".join(f"<li>{esc(x)}</li>" for x in how) + "</ol>\n"
             + f"<h2>{esc(faq_h)}</h2>\n" + "".join(f"<h3>{esc(q)}</h3><p>{esc(a)}</p>\n" for q, a in faq)
             + f'<p>{other_h} : {other} · <a href="/retours/">{ret}</a></p>\n</main>\n'
-            + '<script src="/config.js" defer></script><script src="/pages.js" defer></script><script src="/live.js" defer></script>\n' + footer(lang))
+            + '<script src="/config.js" defer></script><script src="/pages.js" defer></script><script src="/live.js" defer></script><script src="/wa.js" defer></script>\n' + footer(lang))
     write(url.strip("/") + "/index.html", body)
     return url
 
@@ -317,11 +322,23 @@ def product_page(p, i):
     msg_fr = f"Bonjour Pinktips ! Je voudrais commander : 1 × {p['name']}{var} – Rs {p['price']}"
     msg_en = f"Hello Pinktips! I would like to order: 1 × {p['name']}{var} – Rs {p['price']}"
     hid = " hidden" if p["out"] else ""
-    order = (f'<a class="btn" data-order data-l="fr"{hid} href="https://wa.me/{WA}?text={urllib.parse.quote(msg_fr)}" rel="noopener">Commander sur WhatsApp</a>'
-             f'<a class="btn" data-order data-l="en" hidden href="https://wa.me/{WA}?text={urllib.parse.quote(msg_en)}" rel="noopener">Order on WhatsApp</a>')
+    ns = " data-needsize" if p["sizes"] and not p["out"] else ""
+    order = (f'<a class="btn" data-order{ns} data-l="fr"{hid} href="https://wa.me/{WA}?text={urllib.parse.quote(msg_fr)}" rel="noopener">Commander sur WhatsApp</a>'
+             f'<a class="btn" data-order{ns} data-l="en" hidden href="https://wa.me/{WA}?text={urllib.parse.quote(msg_en)}" rel="noopener">Order on WhatsApp</a>')
     avail = (f'<span class="avail{" out" if p["out"] else ""}" data-avail>'
              '<span data-l="fr"><span class="i">En stock</span><span class="o">Rupture de stock</span></span>'
              '<span data-l="en" hidden><span class="i">In stock</span><span class="o">Sold out</span></span></span>')
+    szs = ""
+    if p["sizes"] and not p["out"]:
+        chips = "".join(
+            f'<button type="button" class="sz{"" if n > 0 else " out"}" data-size="{sz}" aria-pressed="false"{"" if n > 0 else " disabled"}>{sz}</button>'
+            for sz, n in p["sizes"].items())
+        anyout = any(n <= 0 for n in p["sizes"].values())
+        szs = ('<p class="sz-title">' + bi("Choisissez votre taille", "Choose your size", "span") + "</p>"
+               f'<div class="sizes left" data-sizes role="group">{chips}'
+               + ('<small class="szn">' + bi("Taille barrée = rupture de stock", "Crossed-out size = sold out", "span") + "</small>" if anyout else "")
+               + "</div>"
+               '<p class="sz-err" data-sizeerr hidden>' + bi("Choisissez d'abord votre taille.", "Please choose your size first.", "span") + "</p>\n")
     facts = ""
     if p["variant"]:
         facts += f'<li>{bi("<b>Forme / type :</b> " + esc(p["variant"]), "<b>Shape / type:</b> " + esc(p["variant"]), "span")}</li>'
@@ -336,13 +353,13 @@ def product_page(p, i):
     body = (head("fr", title, meta, url, (), ld, "product", img_abs) + product_header() + '<main class="wrap">\n' + crumb
             + '<div class="prod">\n<div><img ' + pic(p, "(min-width: 760px) 480px, 100vw", first=True) + f' alt="{esc(core)}"></div>\n<div>\n'
             + f"<h1>{esc(core)} · {bi('faux ongles press-on', 'press-on nails')}</h1>\n"
-            + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p>{avail}</p>\n'
+            + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p>{avail}</p>\n' + szs
             + "<p>" + bi(esc(desc_fr), esc(desc_en)) + "</p>\n"
             + f'<div class="btnrow">{order}<a class="ghost-btn" href="/#shop">{bi("Voir la collection", "See the collection")}</a></div>\n'
             + f'<ul class="facts">{facts}</ul>\n</div>\n</div>\n'
             + "<h2>" + bi("Vous aimerez aussi", "You may also like") + "</h2>\n" + grid(others, "fr")
             + f'<p>{bi("Voir aussi", "See also")} : <a href="{LAND["main"][0]}">faux ongles press-on à l\'île Maurice</a> · <a href="{LAND["main"][1]}">press-on nails in Mauritius</a></p>\n</main>\n'
-            + '<script src="/config.js" defer></script><script src="/product.js" defer></script><script src="/pages.js" defer></script><script src="/live.js" defer></script>\n' + footer("fr"))
+            + '<script src="/config.js" defer></script><script src="/product.js" defer></script><script src="/pages.js" defer></script><script src="/live.js" defer></script><script src="/wa.js" defer></script>\n' + footer("fr"))
     write(url.strip("/") + "/index.html", body)
     return url
 
