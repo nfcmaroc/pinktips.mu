@@ -14,9 +14,9 @@
     "#waFloat:hover{transform:scale(1.07)}#waFloat:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #25d366}" +
     "#waFloat svg{width:30px;height:30px;fill:currentColor}" +
     "#waFloat::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid #25d366;animation:wapulse 2.4s infinite;pointer-events:none}" +
-    "@keyframes wapulse{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(1.5);opacity:0}}" +
+    "@keyframes wapulse{0%{transform:scale(1);opacity:.6}70%,100%{transform:scale(1.28);opacity:0}}" +
     "@media(prefers-reduced-motion:reduce){#waFloat::after{animation:none}}" +
-    "@media(max-width:600px){body:has(#liveBanner) #waFloat{bottom:80px}}";
+    "@media(max-width:600px){#waFloat{width:44px;height:44px;right:10px}#waFloat svg{width:25px;height:25px}body:has(#liveBanner) #waFloat{bottom:78px}}";
   document.head.appendChild(css);
 
   const a = document.createElement("a");
