@@ -46,7 +46,7 @@ let products = [];
 // { "productId" or "productId@@size": qty }. A cart that is damaged (not JSON, not an object) starts empty instead of stopping the shop.
 let cart = (() => { try { const c = JSON.parse(localStorage.cart || "{}"); return c && typeof c === "object" && !Array.isArray(c) ? c : {}; } catch (e) { return {}; } })();
 const SEP = "@@";                  // cart key = product id, then @@ and the size when the product has sizes
-const sel = {};                    // size picked on each card (by product index), before it goes in the cart
+const sel = {};                    // size picked on each card (by product id), before it goes in the cart
 const keyOf = (p, size) => (size ? p.id + SEP + size : p.id);
 const stockOf = (p, size) => (p.sized ? p.sizes[size] || 0 : p.stock);
 const $ = (s) => document.querySelector(s);
@@ -96,16 +96,18 @@ function parseCSV(text) {
   return rows.filter((r) => r.some((c) => c.trim()));
 }
 
-async function loadProducts() {
-  const url = CONFIG.sheet + (CONFIG.sheet.includes("?") ? "&" : "?") + "t=" + Date.now(); // never show an old stock
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("sheet " + res.status);
-  const all = parseCSV(await res.text());
+// ---- Products show at once: from the last live answer kept on this device, or from the copy built into the page.
+// The live sheet is then asked for the real stock; the cards are only redrawn if something changed.
+const compactCSV = (rows) => rows.map((r) => r.map((c) => (/[",\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(",")).join("\n");
+let shown = "";   // the sheet text the grid was last drawn from
+
+function parseProducts(text) {
+  const all = parseCSV(text);
   // every set comes in XS, S, M, L. Optional size columns in the sheet (header XS, S, M, L...) give the stock of one size
   // (0 = that size is sold out); an empty cell means "available", up to the set's Stock number
   const found = all[0].map((h, i) => [h.trim().toUpperCase(), i]).filter(([h]) => /^(XXS|XS|S|M|L|XL|XXL)$/.test(h));
   const sizeCols = found.length ? found : ["XS", "S", "M", "L"].map((h) => [h, -1]);
-  products = all.slice(1).map((r) => {
+  return all.slice(1).map((r) => {
     const [name, variant, price, photo, stock, rupture] = r;
     const sizes = {};
     for (const [h, i] of sizeCols) sizes[h] = i >= 0 && (r[i] || "").trim() !== "" ? Math.max(0, parseInt(r[i]) || 0) : Math.max(0, parseInt(stock) || 0);
@@ -120,7 +122,10 @@ async function loadProducts() {
       soldOut: !(total > 0) || /^(true|vrai|oui|x|1)$/i.test((rupture || "").trim()),
     };
   }).filter((p) => p.name);
-  // drop anything in the cart that vanished, sold out or lost its size since last visit
+}
+
+// drop anything in the cart that vanished, sold out or lost its size since last visit (only done with the live sheet)
+function pruneCart() {
   for (const k in cart) {
     const [id, size = ""] = k.split(SEP);
     const p = products.find((x) => x.id === id && !x.soldOut);
@@ -129,40 +134,71 @@ async function loadProducts() {
   save();
 }
 
+// the copy of the products to draw first: last live answer on this device, else the copy built into the page
+function firstProducts() {
+  let text = "";
+  try { text = localStorage.sheetCache || ""; } catch (e) { /* storage blocked */ }
+  if (!text) { const el = document.getElementById("snap"); try { text = el ? JSON.parse(el.textContent) : ""; } catch (e) { text = ""; } }
+  if (!text) return;
+  try { const list = parseProducts(text); if (list.length) { products = list; shown = text; } } catch (e) { /* damaged copy: wait for the live sheet */ }
+}
+
+async function refreshProducts() {
+  const url = CONFIG.sheet + (CONFIG.sheet.includes("?") ? "&" : "?") + "t=" + Date.now(); // never show an old stock
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("sheet " + res.status);
+  const all = parseCSV(await res.text());
+  const text = compactCSV([all[0]].concat(all.slice(1).filter((r) => (r[0] || "").trim())));   // the sheet holds hundreds of empty rows
+  products = parseProducts(text);
+  pruneCart();
+  try { localStorage.sheetCache = text; } catch (e) { /* storage blocked */ }
+  if (text !== shown) { shown = text; renderGrid(); }
+  renderCart();
+}
+
 function img(url, w) {
   return url.includes("images.unsplash.com") ? `${url}${url.includes("?") ? "&" : "?"}auto=format&fit=crop&w=${w}&h=${Math.round(w * 1.25)}&q=70` : url;
 }
 // local product photos exist in two WebP sizes (name-400.webp, name-800.webp); any other photo URL is used as it is
 const LOCAL = /\/img\/products\/([^/]+)\.jpg$/;
-function small(url) { const m = url.match(LOCAL); return m ? `img/products/${m[1]}-400.webp` : img(url, 400); }
-function srcset(url) { const m = url.match(LOCAL); return m ? ` srcset="img/products/${m[1]}-400.webp 400w, img/products/${m[1]}-800.webp 800w" sizes="(min-width: 760px) 25vw, 50vw"` : ""; }
+const DRIVE = /googleusercontent\.com\/d\/([\w-]+)/;
+// file name (no size, no extension) of the local copy of a set's photo, if there is one. Photos hosted on Google Drive are copied into
+// img/products by build_pages.py as <slug>-<first 8 letters of the Drive id>: much faster and more reliable than Google's thumbnail address
+function photoBase(p) { let m = p.photo.match(LOCAL); if (m) return m[1]; m = p.photo.match(DRIVE); return m ? slug(p.name + " " + p.variant) + "-" + m[1].slice(0, 8).toLowerCase() : null; }
+function small(p) { const b = photoBase(p); return b ? `img/products/${b}-400.webp` : img(p.photo, 400); }
+function srcset(p) { const b = photoBase(p); return b ? ` srcset="img/products/${b}-400.webp 400w, img/products/${b}-800.webp 800w" sizes="(min-width: 760px) 25vw, 50vw"` : ""; }
+// a Drive photo whose local copy does not exist yet (new photo, build not run): fall back to the original address
+document.addEventListener("error", (e) => {
+  const im = e.target;
+  if (im && im.tagName === "IMG" && im.dataset.fb && im.getAttribute("src") !== im.dataset.fb) { im.removeAttribute("srcset"); im.src = im.dataset.fb; }
+}, true);
 const slug = (s) => s.toLowerCase().replace(/œ/g, "oe").replace(/&/g, "et").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const pageOf = (p) => "p/" + slug(p.name + " " + p.variant) + "/";
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function sizesHtml(p, i) {
   if (!p.sized || p.soldOut) return "";
-  const chips = Object.entries(p.sizes).map(([sz, n]) => `<button type="button" class="sz${sel[i] === sz ? " on" : ""}${n > 0 ? "" : " out"}" data-size="${sz}" data-i="${i}" aria-pressed="${sel[i] === sz}" ${n > 0 ? "" : `disabled title="${t("soldOut")}"`}>${sz}</button>`).join("");
+  const chips = Object.entries(p.sizes).map(([sz, n]) => `<button type="button" class="sz${sel[p.id] === sz ? " on" : ""}${n > 0 ? "" : " out"}" data-size="${sz}" data-i="${i}" aria-pressed="${sel[p.id] === sz}" ${n > 0 ? "" : `disabled title="${t("soldOut")}"`}>${sz}</button>`).join("");
   const anyOut = Object.values(p.sizes).some((n) => n <= 0);
   return `<div class="sizes" role="group" aria-label="${t("sizeLabel")}"><span class="szl">${t("sizeLabel")}</span>${chips}${anyOut ? `<small class="szn">${t("sizeNote")}</small>` : ""}<a href="#" class="szg" data-guide>${t("sizeGuide")}</a></div>`;
 }
-function addLabel(p, i) { return p.soldOut ? t("soldOut") : p.sized && !sel[i] ? t("sizePick") : t("add"); }
+function addLabel(p, i) { return p.soldOut ? t("soldOut") : p.sized && !sel[p.id] ? t("sizePick") : t("add"); }
 function renderGrid() {
   $("#grid").innerHTML = products.map((p, i) => `
     <article class="card${p.soldOut ? " out" : ""}">
-      <div class="pic"><a href="${pageOf(p)}"><img src="${esc(small(p.photo))}"${srcset(p.photo)} width="400" height="400" alt="${esc(p.name)}" loading="lazy" decoding="async"></a>
+      <div class="pic"><a href="${pageOf(p)}"><img src="${esc(small(p))}"${srcset(p)}${DRIVE.test(p.photo) ? ` data-fb="${esc(img(p.photo, 400))}"` : ""} width="400" height="400" alt="${esc(p.name)}" loading="${i < 4 ? "eager" : "lazy"}" decoding="async"></a>
         ${p.soldOut ? `<span class="ribbon">${t("soldOut")}</span>` : ""}</div>
       <h3><a href="${pageOf(p)}">${esc(p.name)}</a></h3>
       ${p.variant ? `<p class="variant">${esc(p.variant)}</p>` : ""}
       ${sizesHtml(p, i)}
       <p class="price">${rs(p.price)}</p>
-      <button class="btn small" data-add="${i}" ${p.soldOut || (p.sized && !sel[i]) ? "disabled" : ""}>${addLabel(p, i)}</button>
+      <button class="btn small" data-add="${i}" ${p.soldOut || (p.sized && !sel[p.id]) ? "disabled" : ""}>${addLabel(p, i)}</button>
     </article>`).join("");
 }
 // a size was picked: update only that card, so the others and their fade-in are left alone
 function pickSize(i, size) {
-  sel[i] = size;
   const card = $("#grid").children[i], p = products[i];
+  sel[p.id] = size;
   card.querySelector(".sizes").outerHTML = sizesHtml(p, i);
   const b = card.querySelector("[data-add]"); b.disabled = false; b.textContent = addLabel(p, i);
 }
@@ -172,7 +208,7 @@ function renderCart() {
   const sub = items.reduce((n, x) => n + x.p.price * x.q, 0);
   $("#count").textContent = items.reduce((n, x) => n + x.q, 0);
   $("#lines").innerHTML = items.length ? items.map(({ p, q, size, k }) => `
-    <li><img src="${esc(small(p.photo))}" width="60" height="60" alt="">
+    <li><img src="${esc(small(p))}" width="60" height="60" alt="">
       <div><b>${esc(p.name)}</b>${p.variant ? `<small>${esc(p.variant)}</small>` : ""}${size ? `<small>${t("sizeLabel")} ${esc(size)}</small>` : ""}<span>${rs(p.price)}</span></div>
       <div class="qty"><button data-dec="${esc(k)}">−</button><span>${q}</span><button data-inc="${esc(k)}" ${q >= stockOf(p, size) ? "disabled" : ""}>+</button></div></li>`).join("")
     : `<li class="empty">${t("empty")}</li>`;
@@ -201,7 +237,7 @@ function reveal() {
 // "added to cart" popup: keep shopping or go to checkout
 let addedTimer;
 function showAdded(p, size) {
-  $("#addedImg").src = small(p.photo); $("#addedImg").alt = p.name;
+  $("#addedImg").src = small(p); $("#addedImg").alt = p.name;
   $("#addedName").textContent = p.name + (p.variant ? " · " + p.variant : "") + (size ? " · " + t("sizeLabel") + " " + size : "");
   $("#added").hidden = false;
   requestAnimationFrame(() => $("#added").classList.add("show"));
@@ -240,7 +276,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.lang) { lang = localStorage.lang = b.dataset.lang; applyLang(); }
   if (b.dataset.size) pickSize(+b.dataset.i, b.dataset.size);
   if (b.dataset.add) {
-    const i = +b.dataset.add, p = products[i], size = p.sized ? sel[i] : "";
+    const i = +b.dataset.add, p = products[i], size = p.sized ? sel[p.id] : "";
     if (p.sized && !size) return;
     const k = keyOf(p, size);
     cart[k] = Math.min((cart[k] || 0) + 1, stockOf(p, size)); save(); renderCart(); showAdded(p, size);
@@ -275,9 +311,17 @@ document.addEventListener("click", (e) => {
 });
 
 $("#lnkIg").href = $("#hdrIg").href = CONFIG.instagram; $("#lnkTt").href = $("#hdrTt").href = CONFIG.tiktok; $("#lnkWa").href = "https://wa.me/" + CONFIG.whatsapp;
-applyLang();
-// the product pages send "View cart" here (#cart): open the cart once the products are known
-loadProducts().then(applyLang).then(() => { if (location.hash === "#cart") { setOpen(true); track("InitiateCheckout"); } }).catch(() => ($("#grid").innerHTML = `<p class="load-error">${t("loadError")}</p>`));
+firstProducts();
+applyLang();      // draws the cards at once when a copy exists
+// the product pages send "View cart" here (#cart): open the cart once the live stock has been checked
+const openCartFromHash = () => { if (location.hash === "#cart") { setOpen(true); track("InitiateCheckout"); } };
+refreshProducts()
+  .then(() => { document.documentElement.dataset.fresh = "1"; openCartFromHash(); })
+  .catch(() => {
+    document.documentElement.dataset.fresh = "error";
+    if (!products.length) $("#grid").innerHTML = `<p class="load-error">${t("loadError")}</p>`;
+    openCartFromHash();
+  });
 
 // smaller header once the visitor scrolls down
 addEventListener("scroll", () => $(".top").classList.toggle("small", scrollY > 60), { passive: true });

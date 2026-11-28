@@ -55,6 +55,21 @@ for r in sheet_rows[1:]:
 assert products, "no products read from the sheet"
 
 
+def embed_snapshot():
+    """Copy of the product list inside index.html, so the shop can draw its cards at once (app.js then asks the live sheet)."""
+    rows = [sheet_rows[0]] + [r for r in sheet_rows[1:] if r and r[0].strip()]
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerows(rows)
+    block = '<script type="application/json" id="snap">' + json.dumps(buf.getvalue(), ensure_ascii=False).replace("<", "\\u003c") + "</script>"
+    s = open("index.html", encoding="utf-8", newline="").read()
+    new, n = re.subn(r"<!--snap-->.*?<!--/snap-->", lambda m: "<!--snap-->" + block + "<!--/snap-->", s, flags=re.S)
+    assert n == 1, "index.html has no <!--snap--> slot"
+    open("index.html", "w", encoding="utf-8", newline="").write(new)
+
+
+embed_snapshot()
+
+
 def localize(p):
     """Photos uploaded through the admin page live on Google Drive. Copy each one into img/products/
     (1000 px JPEG + 400/800 px WebP, same as the older photos) so pages stay fast and independent of Drive.
