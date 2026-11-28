@@ -100,14 +100,16 @@ async function loadProducts() {
   const res = await fetch(url);
   if (!res.ok) throw new Error("sheet " + res.status);
   const all = parseCSV(await res.text());
-  // size columns are found by their header (XS, S, M, L...): a number = stock for that size, 0 = sold out, empty = size not sold
-  const sizeCols = all[0].map((h, i) => [h.trim().toUpperCase(), i]).filter(([h]) => /^(XXS|XS|S|M|L|XL|XXL)$/.test(h));
+  // every set comes in XS, S, M, L. Optional size columns in the sheet (header XS, S, M, L...) give the stock of one size
+  // (0 = that size is sold out); an empty cell means "available", up to the set's Stock number
+  const found = all[0].map((h, i) => [h.trim().toUpperCase(), i]).filter(([h]) => /^(XXS|XS|S|M|L|XL|XXL)$/.test(h));
+  const sizeCols = found.length ? found : ["XS", "S", "M", "L"].map((h) => [h, -1]);
   products = all.slice(1).map((r) => {
     const [name, variant, price, photo, stock, rupture] = r;
     const sizes = {};
-    for (const [h, i] of sizeCols) if ((r[i] || "").trim() !== "") sizes[h] = Math.max(0, parseInt(r[i]) || 0);
-    const sized = Object.keys(sizes).length > 0;
-    const total = sized ? Object.values(sizes).reduce((x, y) => x + y, 0) : parseInt(stock) || 0;
+    for (const [h, i] of sizeCols) sizes[h] = i >= 0 && (r[i] || "").trim() !== "" ? Math.max(0, parseInt(r[i]) || 0) : Math.max(0, parseInt(stock) || 0);
+    const sized = true;
+    const total = Object.values(sizes).reduce((x, y) => x + y, 0);
     return {
       id: (name + "|" + variant).trim(),
       name: name.trim(), variant: (variant || "").trim(),

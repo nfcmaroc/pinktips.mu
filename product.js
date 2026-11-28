@@ -63,10 +63,13 @@
       if (!r) return;
       const price = parseInt(String(r[2]).replace(/\D/g, "")) || 0;
       // size stock from the sheet (header XS, S, M, L...): same rules as the shop page
-      const stocks = {};
-      all[0].forEach((h, i) => { h = h.trim().toUpperCase(); if (/^(XXS|XS|S|M|L|XL|XXL)$/.test(h) && (r[i] || "").trim() !== "") stocks[h] = Math.max(0, parseInt(r[i]) || 0); });
-      const sized = Object.keys(stocks).length > 0;
-      const total = sized ? Object.values(stocks).reduce((x, y) => x + y, 0) : parseInt(r[4]) || 0;
+      // every set comes in XS, S, M, L; a number in a size column overrides the Stock for that size, empty = available
+      const stocks = {}, cols = {};
+      all[0].forEach((h, i) => { h = h.trim().toUpperCase(); if (/^(XXS|XS|S|M|L|XL|XXL)$/.test(h)) cols[h] = i; });
+      const base = Math.max(0, parseInt(r[4]) || 0);
+      (Object.keys(cols).length ? Object.keys(cols) : ["XS", "S", "M", "L"]).forEach((h) => { const v = cols[h] >= 0 ? (r[cols[h]] || "").trim() : ""; stocks[h] = v !== "" ? Math.max(0, parseInt(v) || 0) : base; });
+      const sized = true;
+      const total = Object.values(stocks).reduce((x, y) => x + y, 0);
       const out = !(total > 0) || /^(true|vrai|oui|x|1)$/i.test((r[5] || "").trim());
       if (sized && box) box.querySelectorAll("[data-size]").forEach((c) => {
         const n = stocks[c.dataset.size] || 0;

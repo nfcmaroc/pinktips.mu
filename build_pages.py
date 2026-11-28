@@ -35,14 +35,16 @@ def esc(s):
 raw = urllib.request.urlopen(urllib.request.Request(SHEET, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read().decode("utf-8")
 products = []
 sheet_rows = list(csv.reader(io.StringIO(raw)))
-SIZE_COLS = [(h.strip().upper(), i) for i, h in enumerate(sheet_rows[0]) if re.fullmatch(r"(XXS|XS|S|M|L|XL|XXL)", h.strip().upper())]
+# every set comes in XS, S, M, L; a number in a size column overrides the set's Stock for that size (0 = sold out)
+SIZE_COLS = [(h.strip().upper(), i) for i, h in enumerate(sheet_rows[0]) if re.fullmatch(r"(XXS|XS|S|M|L|XL|XXL)", h.strip().upper())] or [(h, -1) for h in ("XS", "S", "M", "L")]
 for r in sheet_rows[1:]:
     if not r or not r[0].strip():
         continue
     name, var, price, photo, stock, rup = (r + [""] * 6)[:6]
     m = re.search(r"/img/products/([^/]+)\.jpg$", photo)
-    sizes = {h: max(0, int(re.sub(r"\D", "", r[i]) or 0)) for h, i in SIZE_COLS if i < len(r) and r[i].strip() != ""}
-    total = sum(sizes.values()) if sizes else (int(stock) if stock.strip().isdigit() else 0)
+    base_stock = int(stock) if stock.strip().isdigit() else 0
+    sizes = {h: (max(0, int(re.sub(r"\D", "", r[i]) or 0)) if 0 <= i < len(r) and r[i].strip() != "" else base_stock) for h, i in SIZE_COLS}
+    total = sum(sizes.values())
     products.append({
         "name": name.strip(), "variant": var.strip(), "price": int(re.sub(r"\D", "", price) or 0),
         "slug": slug(name + " " + var), "photo": photo.strip(), "base": m.group(1) if m else None,
