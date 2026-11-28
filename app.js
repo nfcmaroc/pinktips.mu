@@ -41,9 +41,10 @@ const T = {
   },
 };
 
-let lang = T[localStorage.lang] ? localStorage.lang : "fr";
+let lang = localStorage.lang === "en" ? "en" : "fr";   // only these two exist: any other saved value is ignored
 let products = [];
-let cart = JSON.parse(localStorage.cart || "{}"); // { "productId" or "productId@@size": qty }
+// { "productId" or "productId@@size": qty }. A cart that is damaged (not JSON, not an object) starts empty instead of stopping the shop.
+let cart = (() => { try { const c = JSON.parse(localStorage.cart || "{}"); return c && typeof c === "object" && !Array.isArray(c) ? c : {}; } catch (e) { return {}; } })();
 const SEP = "@@";                  // cart key = product id, then @@ and the size when the product has sizes
 const sel = {};                    // size picked on each card (by product index), before it goes in the cart
 const keyOf = (p, size) => (size ? p.id + SEP + size : p.id);
@@ -123,7 +124,7 @@ async function loadProducts() {
   for (const k in cart) {
     const [id, size = ""] = k.split(SEP);
     const p = products.find((x) => x.id === id && !x.soldOut);
-    if (!p || (p.sized ? !(p.sizes[size] > 0) : size)) delete cart[k]; else cart[k] = Math.min(cart[k], stockOf(p, size));
+    if (!Number.isInteger(cart[k]) || cart[k] < 1 || !p || (p.sized ? !(p.sizes[size] > 0) : size)) delete cart[k]; else cart[k] = Math.min(cart[k], stockOf(p, size));
   }
   save();
 }
@@ -223,7 +224,7 @@ document.addEventListener("change", (e) => {
   renderCart();
 });
 
-function save() { localStorage.cart = JSON.stringify(cart); }
+function save() { try { localStorage.cart = JSON.stringify(cart); } catch (e) { /* storage blocked: the cart lives in memory only */ } }
 function setOpen(open) { $("#cart").hidden = $("#shade").hidden = !open; document.body.classList.toggle("lock", open); }
 
 function whatsappMessage(form) {

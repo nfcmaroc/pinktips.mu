@@ -80,6 +80,7 @@
     }
     let cart = {};
     try { cart = JSON.parse(localStorage.cart || "{}"); } catch (e) { cart = {}; }
+    if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
     const key = chosen ? b.dataset.pid + "@@" + chosen : b.dataset.pid;
     const chip = chosen && box.querySelector('[data-size="' + chosen + '"]');
     const max = chip ? parseInt(chip.dataset.stock) || 0 : 99;

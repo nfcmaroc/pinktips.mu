@@ -116,7 +116,7 @@ LAND = {  # key -> (fr url, en url)
 
 def head(lang, title, desc, canon, alternates=(), ld=(), og_type="website", og_image=None):
     alts = "".join(f'<link rel="alternate" hreflang="{hl}" href="{SITE}{u}">' for hl, u in alternates)
-    ldj = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)
+    ldj = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False).replace("<", "\\u003c")}</script>' for x in ld)
     img = og_image or SITE + "/logo/share.jpg"
     return f"""<!doctype html>
 <html lang="{lang}">
