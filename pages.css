@@ -76,3 +76,10 @@ body.pg { background: var(--petal); color: var(--ink); }
 .addedp-btns { display: flex; gap: .5rem; margin-top: .7rem; }
 .addedp-btns .btn, .addedp-btns .ghost-btn { flex: 1; text-align: center; padding: .6rem .5rem; font-size: .72rem; }
 .addedp-btns a { text-decoration: none; }
+/* the sets of one line share the same rows (photo, title, variant, price): everything lines up, whatever wraps */
+@supports (grid-template-rows: subgrid) {
+  .pgrid { row-gap: 0; }
+  .pcard { display: grid; grid-row: span 4; grid-template-rows: subgrid; margin-bottom: 1.2rem; }
+  .pcard a { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
+  .pcard em { display: block; align-self: end; }
+}

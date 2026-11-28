@@ -193,3 +193,11 @@ main, #how, #about, #contact { scroll-margin-top: calc(var(--hh) + 16px); }
   .card .sz { min-width: 2.1rem; height: 2.1rem; padding: 0 .35rem; font-size: .74rem; }
   .card .szg { font-size: .72rem; }
 }
+/* the cards of one line share the same rows (photo, title, variant, sizes, price, button): everything lines up, whatever wraps */
+@supports (grid-template-rows: subgrid) {
+  .grid { row-gap: 0; }
+  .card { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 1.6rem; }
+  .card .price { margin-top: 0; align-self: end; }
+  .card h3 { align-self: start; }
+  .card [data-add] { align-self: end; }
+}

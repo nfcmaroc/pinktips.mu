@@ -177,7 +177,7 @@ const pageOf = (p) => "p/" + slug(p.name + " " + p.variant) + "/";
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function sizesHtml(p, i) {
-  if (!p.sized || p.soldOut) return "";
+  if (!p.sized || p.soldOut) return `<div class="sizes"></div>`;   // kept (empty) so every card has the same six rows
   const chips = Object.entries(p.sizes).map(([sz, n]) => `<button type="button" class="sz${sel[p.id] === sz ? " on" : ""}${n > 0 ? "" : " out"}" data-size="${sz}" data-i="${i}" aria-pressed="${sel[p.id] === sz}" ${n > 0 ? "" : `disabled title="${t("soldOut")}"`}>${sz}</button>`).join("");
   const anyOut = Object.values(p.sizes).some((n) => n <= 0);
   return `<div class="sizes" role="group" aria-label="${t("sizeLabel")}"><span class="szl">${t("sizeLabel")}</span>${chips}${anyOut ? `<small class="szn">${t("sizeNote")}</small>` : ""}<a href="#" class="szg" data-guide>${t("sizeGuide")}</a></div>`;
@@ -189,7 +189,7 @@ function renderGrid() {
       <div class="pic"><a href="${pageOf(p)}"><img src="${esc(small(p))}"${srcset(p)}${DRIVE.test(p.photo) ? ` data-fb="${esc(img(p.photo, 400))}"` : ""} width="400" height="400" alt="${esc(p.name)}" loading="${i < 4 ? "eager" : "lazy"}" decoding="async"></a>
         ${p.soldOut ? `<span class="ribbon">${t("soldOut")}</span>` : ""}</div>
       <h3><a href="${pageOf(p)}">${esc(p.name)}</a></h3>
-      ${p.variant ? `<p class="variant">${esc(p.variant)}</p>` : ""}
+      <p class="variant">${esc(p.variant)}</p>
       ${sizesHtml(p, i)}
       <p class="price">${rs(p.price)}</p>
       <button class="btn small" data-add="${i}" ${p.soldOut || (p.sized && !sel[p.id]) ? "disabled" : ""}>${addLabel(p, i)}</button>
