@@ -17,6 +17,13 @@
       !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
       fbq("init", CONFIG.metaPixel); fbq("track", "PageView");
     }
+    // product pages: tell Meta and Google which set was looked at (same ids as add-to-cart and purchase)
+    const pv = document.querySelector("[data-addcart]");
+    if (pv) {
+      const price = +pv.dataset.price;
+      if (window.fbq) fbq("track", "ViewContent", { content_ids: [pv.dataset.pid], content_name: pv.dataset.name, content_type: "product", value: price, currency: "MUR" });
+      if (window.gtag) gtag("event", "view_item", { currency: "MUR", value: price, items: [{ item_id: pv.dataset.pid, item_name: pv.dataset.name, price }] });
+    }
   }
   ["pointerdown", "keydown", "scroll", "touchstart"].forEach((e) => addEventListener(e, start, { once: true, passive: true }));
   addEventListener("load", () => setTimeout(start, 4000));
