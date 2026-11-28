@@ -47,7 +47,7 @@ for r in sheet_rows[1:]:
     total = sum(sizes.values())
     products.append({
         "name": name.strip(), "variant": var.strip(), "price": int(re.sub(r"\D", "", price) or 0),
-        "slug": slug(name + " " + var), "photo": photo.strip(), "base": m.group(1) if m else None,
+        "id": (name + "|" + var).strip(), "slug": slug(name + " " + var), "photo": photo.strip(), "base": m.group(1) if m else None,
         "sizes": sizes,
         "out": not (total > 0) or rup.strip().lower() in ("true", "vrai", "oui", "x", "1"),
         "feet": "pieds" in (name + " " + var).lower(),
@@ -325,15 +325,18 @@ def product_page(p, i):
     msg_en = f"Hello Pinktips! I would like to order: 1 × {p['name']}{var} – Rs {p['price']}"
     hid = " hidden" if p["out"] else ""
     ns = " data-needsize" if p["sizes"] and not p["out"] else ""
-    order = (f'<a class="btn" data-order{ns} data-l="fr"{hid} href="https://wa.me/{WA}?text={urllib.parse.quote(msg_fr)}" rel="noopener">Commander sur WhatsApp</a>'
-             f'<a class="btn" data-order{ns} data-l="en" hidden href="https://wa.me/{WA}?text={urllib.parse.quote(msg_en)}" rel="noopener">Order on WhatsApp</a>')
+    order = (f'<a class="ghost-btn" data-order{ns} data-l="fr"{hid} href="https://wa.me/{WA}?text={urllib.parse.quote(msg_fr)}" rel="noopener">Commander sur WhatsApp</a>'
+             f'<a class="ghost-btn" data-order{ns} data-l="en" hidden href="https://wa.me/{WA}?text={urllib.parse.quote(msg_en)}" rel="noopener">Order on WhatsApp</a>')
+    add_attrs = f'data-order data-addcart data-pid="{esc(p["id"])}" data-name="{esc(core)}" data-price="{p["price"]}" data-photo="/img/products/{p["base"]}-400.webp"' if p["base"] else f'data-order data-addcart data-pid="{esc(p["id"])}" data-name="{esc(core)}" data-price="{p["price"]}" data-photo=""'
+    addcart = (f'<button type="button" class="btn" {add_attrs} data-l="fr"{hid}>Ajouter au panier</button>'
+               f'<button type="button" class="btn" {add_attrs} data-l="en" hidden>Add to cart</button>')
     avail = (f'<span class="avail{" out" if p["out"] else ""}" data-avail>'
              '<span data-l="fr"><span class="i">En stock</span><span class="o">Rupture de stock</span></span>'
              '<span data-l="en" hidden><span class="i">In stock</span><span class="o">Sold out</span></span></span>')
     szs = ""
     if p["sizes"] and not p["out"]:
         chips = "".join(
-            f'<button type="button" class="sz{"" if n > 0 else " out"}" data-size="{sz}" aria-pressed="false"{"" if n > 0 else " disabled"}>{sz}</button>'
+            f'<button type="button" class="sz{"" if n > 0 else " out"}" data-size="{sz}" data-stock="{n}" aria-pressed="false"{"" if n > 0 else " disabled"}>{sz}</button>'
             for sz, n in p["sizes"].items())
         anyout = any(n <= 0 for n in p["sizes"].values())
         szs = ('<p class="sz-title">' + bi("Choisissez votre taille", "Choose your size", "span") + "</p>"
@@ -357,7 +360,7 @@ def product_page(p, i):
             + f"<h1>{esc(core)} · {bi('faux ongles press-on', 'press-on nails')}</h1>\n"
             + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p>{avail}</p>\n' + szs
             + "<p>" + bi(esc(desc_fr), esc(desc_en)) + "</p>\n"
-            + f'<div class="btnrow">{order}<a class="ghost-btn" href="/#shop">{bi("Voir la collection", "See the collection")}</a></div>\n'
+            + f'<div class="btnrow">{addcart}{order}<a class="ghost-btn" href="/#shop">{bi("Voir la collection", "See the collection")}</a></div>\n'
             + f'<ul class="facts">{facts}</ul>\n</div>\n</div>\n'
             + "<h2>" + bi("Vous aimerez aussi", "You may also like") + "</h2>\n" + grid(others, "fr")
             + f'<p>{bi("Voir aussi", "See also")} : <a href="{LAND["main"][0]}">faux ongles press-on à l\'île Maurice</a> · <a href="{LAND["main"][1]}">press-on nails in Mauritius</a></p>\n</main>\n'

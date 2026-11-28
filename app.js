@@ -149,7 +149,7 @@ function addLabel(p, i) { return p.soldOut ? t("soldOut") : p.sized && !sel[i] ?
 function renderGrid() {
   $("#grid").innerHTML = products.map((p, i) => `
     <article class="card${p.soldOut ? " out" : ""}">
-      <div class="pic"><img src="${esc(small(p.photo))}"${srcset(p.photo)} width="400" height="400" alt="${esc(p.name)}" loading="lazy" decoding="async">
+      <div class="pic"><a href="${pageOf(p)}"><img src="${esc(small(p.photo))}"${srcset(p.photo)} width="400" height="400" alt="${esc(p.name)}" loading="lazy" decoding="async"></a>
         ${p.soldOut ? `<span class="ribbon">${t("soldOut")}</span>` : ""}</div>
       <h3><a href="${pageOf(p)}">${esc(p.name)}</a></h3>
       ${p.variant ? `<p class="variant">${esc(p.variant)}</p>` : ""}
@@ -275,7 +275,8 @@ document.addEventListener("click", (e) => {
 
 $("#lnkIg").href = $("#hdrIg").href = CONFIG.instagram; $("#lnkTt").href = $("#hdrTt").href = CONFIG.tiktok; $("#lnkWa").href = "https://wa.me/" + CONFIG.whatsapp;
 applyLang();
-loadProducts().then(applyLang).catch(() => ($("#grid").innerHTML = `<p class="load-error">${t("loadError")}</p>`));
+// the product pages send "View cart" here (#cart): open the cart once the products are known
+loadProducts().then(applyLang).then(() => { if (location.hash === "#cart") { setOpen(true); track("InitiateCheckout"); } }).catch(() => ($("#grid").innerHTML = `<p class="load-error">${t("loadError")}</p>`));
 
 // smaller header once the visitor scrolls down
 addEventListener("scroll", () => $(".top").classList.toggle("small", scrollY > 60), { passive: true });

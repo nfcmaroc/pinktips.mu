@@ -27,7 +27,7 @@
     box.querySelectorAll("[data-size]").forEach((c) => { c.classList.toggle("on", c === b); c.setAttribute("aria-pressed", c === b ? "true" : "false"); });
     document.querySelectorAll("[data-sizeerr]").forEach((x) => (x.hidden = true));
   });
-  document.querySelectorAll("[data-order][data-needsize]").forEach((a) => {
+  document.querySelectorAll("a[data-order][data-needsize]").forEach((a) => {
     const base = a.getAttribute("href");
     a.addEventListener("click", (e) => {
       if (!chosen) {
@@ -39,6 +39,57 @@
       a.href = base + encodeURIComponent(" – " + (a.dataset.l === "en" ? "size " : "taille ") + chosen);
     });
   });
+
+  // "Add to cart": same cart as the shop page (localStorage.cart, key = set id, plus @@ and the size)
+  const say = (fr, en) => (document.documentElement.lang === "en" ? en : fr);
+  let toast, toastTimer;
+  function showToast(b, size, limit) {
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.className = "addedp"; toast.setAttribute("role", "status");
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML = "";
+    const row = document.createElement("div"); row.className = "addedp-row";
+    if (b.dataset.photo) { const im = new Image(); im.src = b.dataset.photo; im.width = im.height = 52; im.alt = ""; row.appendChild(im); }
+    const tx = document.createElement("div"); tx.className = "addedp-txt";
+    const h = document.createElement("b"); h.textContent = limit ? say("Stock limite atteint pour cette taille", "Stock limit reached for this size") : say("Ajouté au panier ✓", "Added to cart ✓");
+    const sp = document.createElement("span"); sp.textContent = b.dataset.name + (size ? " · " + say("Taille ", "Size ") + size : "");
+    tx.append(h, sp); row.appendChild(tx);
+    const btns = document.createElement("div"); btns.className = "addedp-btns";
+    const go = document.createElement("a"); go.className = "btn"; go.href = "/#cart"; go.textContent = say("Voir le panier", "View cart");
+    const more = document.createElement("a"); more.className = "ghost-btn"; more.href = "/#shop"; more.textContent = say("Continuer mes achats", "Keep shopping");
+    btns.append(go, more);
+    toast.append(row, btns);
+    toast.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 9000);
+  }
+  function track(b, size) {
+    const send = (n) => {
+      if (window.fbq) fbq("track", "AddToCart", { content_name: b.dataset.name + (size ? " " + size : ""), content_ids: [b.dataset.pid], value: +b.dataset.price, currency: "MUR" });
+      else if (n < 8) setTimeout(() => send(n + 1), 500);
+    };
+    send(0);
+    if (window.gtag) gtag("event", "add_to_cart", { currency: "MUR", value: +b.dataset.price });
+  }
+  document.querySelectorAll("[data-addcart]").forEach((b) => b.addEventListener("click", () => {
+    if (box && !chosen) {
+      document.querySelectorAll("[data-sizeerr]").forEach((x) => (x.hidden = false));
+      box.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    let cart = {};
+    try { cart = JSON.parse(localStorage.cart || "{}"); } catch (e) { cart = {}; }
+    const key = chosen ? b.dataset.pid + "@@" + chosen : b.dataset.pid;
+    const chip = chosen && box.querySelector('[data-size="' + chosen + '"]');
+    const max = chip ? parseInt(chip.dataset.stock) || 0 : 99;
+    const have = cart[key] || 0;
+    if (have >= max) { showToast(b, chosen, true); return; }
+    cart[key] = have + 1;
+    try { localStorage.cart = JSON.stringify(cart); } catch (e) { /* private mode: nothing to save */ }
+    showToast(b, chosen, false);
+    track(b, chosen);
+  }));
 
   function parseCSV(text) {
     const rows = []; let row = [], cell = "", q = false;
@@ -73,7 +124,7 @@
       const out = !(total > 0) || /^(true|vrai|oui|x|1)$/i.test((r[5] || "").trim());
       if (sized && box) box.querySelectorAll("[data-size]").forEach((c) => {
         const n = stocks[c.dataset.size] || 0;
-        c.disabled = n <= 0; c.classList.toggle("out", n <= 0);
+        c.dataset.stock = n; c.disabled = n <= 0; c.classList.toggle("out", n <= 0);
         if (n <= 0 && chosen === c.dataset.size) { chosen = ""; c.classList.remove("on"); c.setAttribute("aria-pressed", "false"); }
       });
       const p = document.querySelector("[data-price]"); if (p) p.textContent = "Rs " + price;
