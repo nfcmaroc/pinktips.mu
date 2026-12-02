@@ -83,3 +83,16 @@ body.pg { background: var(--petal); color: var(--ink); }
   .pcard a { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
   .pcard em { display: block; align-self: end; }
 }
+
+/* what is in the set + customer reviews (product pages) */
+.inclus { display: grid; gap: 1.2rem; margin: 2.2rem 0; padding: 1.2rem; background: var(--petal); border-radius: 20px; align-items: center; }
+.inclus img { width: 100%; height: auto; border-radius: 14px; }
+.inclus h2 { margin-top: 0; }
+.inclus ul { margin: .6rem 0; padding-left: 1.2rem; }
+.inclus li { margin: .25rem 0; }
+@media (min-width: 760px) { .inclus { grid-template-columns: 1fr 1fr; padding: 1.6rem; } }
+.reviews { margin: 2.2rem 0; }
+.rev-strip { display: flex; gap: .8rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .4rem 0 1rem; -webkit-overflow-scrolling: touch; }
+.rev-strip img { flex: 0 0 auto; height: 420px; width: auto; max-width: 78vw; object-fit: contain; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); scroll-snap-align: start; }
+.rev-quote { flex: 0 0 auto; width: 320px; max-width: 78vw; margin: 0; padding: 1.2rem; background: #fff; border-radius: 14px; box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); scroll-snap-align: start; align-self: stretch; display: flex; align-items: center; }
+.rev-quote p { margin: 0; font-size: .95rem; line-height: 1.55; color: #4a3438; font-style: italic; }

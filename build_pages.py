@@ -298,6 +298,31 @@ def bi(fr, en, tag="span"):
     return f'<{tag} data-l="fr">{fr}</{tag}><{tag} data-l="en" hidden>{en}</{tag}>'
 
 
+def inclus_block():
+    return ('<section class="inclus"><img src="/img/reviews/inclus.webp" width="720" height="893" loading="lazy" decoding="async" alt="'
+            + "Planches d'adhésifs waterproof, lingette alcool et lime fournies avec chaque set press-on Pink Tips" + '">'
+            + "<div><h2>" + bi("Dans chaque set", "In every set") + "</h2><ul>"
+            + "<li>" + bi("2 planches d'adhésifs ultra-résistants et waterproof", "2 packs of extra-strong, waterproof nail stickers") + "</li>"
+            + "<li>" + bi("Une lime à ongles", "A nail file") + "</li>"
+            + "<li>" + bi("Un bâtonnet en bois pour les cuticules", "A wooden cuticle stick") + "</li>"
+            + "<li>" + bi("Une lingette alcool pour préparer l'ongle", "An alcohol prep pad") + "</li>"
+            + "</ul><p>" + bi("Tout ce qu'il faut pour une pose facile, sans rien acheter en plus.", "Everything you need for an easy application, nothing else to buy.") + "</p></div></section>\n")
+
+
+QUOTE_FR = "« Je tenais absolument à te parler des ongles que j'ai achetés chez toi : je les ai portés à l'hôtel ce week-end et honnêtement ils étaient incroyables. Ils n'ont pas bougé du tout, même avec toute la baignade que j'ai faite, et ils étaient tellement confortables que j'en oubliais presque que je les portais. Ils font vraiment très haute qualité aussi. Merci beaucoup, je suis super contente ! »"
+QUOTE_EN = "“I really wanted to tell you about the nails I bought from you: I wore them at the hotel this weekend and honestly they were incredible. They didn't move at all, even with all the swimming I did, and they were so comfortable I almost forgot I was wearing them. They are really high quality too. Thank you so much, I'm super happy!”"
+REVIEWS = [("r2", "Message d'une cliente : la taille S va très bien à sa fille, elle garde la M"),
+           ("r4", "Message d'une cliente : ses ongles press-on sont très jolis"),
+           ("r3", "Message d'une cliente : colis reçu, ongles très jolis")]
+
+
+def reviews_block(h="h2"):
+    imgs = "".join(f'<img src="/img/reviews/{n}.webp" loading="lazy" decoding="async" alt="{esc(a)}">' for n, a in REVIEWS)
+    return (f'<section class="reviews"><{h}>' + bi("Elles en parlent", "What our customers say") + f"</{h}>"
+            + "<p>" + bi("De vrais messages de clientes, reçus après livraison.", "Real messages from customers, received after delivery.") + "</p>"
+            + '<div class="rev-strip"><blockquote class="rev-quote"><p>' + bi(QUOTE_FR, QUOTE_EN) + "</p></blockquote>" + imgs + "</div></section>\n")
+
+
 def product_header():
     nav = [("/#shop", "Boutique", "Shop"), (LAND["main"][0], "Faux ongles Maurice", "Press-on nails Mauritius"), (LAND["toes"][0], "Pieds", "Toenails")]
     links = "".join(f'<a href="{u}">{bi(f, e)}</a>' for u, f, e in nav)
@@ -376,7 +401,7 @@ def product_page(p, i):
             + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p>{avail}</p>\n' + szs
             + "<p>" + bi(esc(desc_fr), esc(desc_en)) + "</p>\n"
             + f'<div class="btnrow">{addcart}{order}<a class="ghost-btn" href="/#shop">{bi("Voir la collection", "See the collection")}</a></div>\n'
-            + f'<ul class="facts">{facts}</ul>\n</div>\n</div>\n'
+            + f'<ul class="facts">{facts}</ul>\n</div>\n</div>\n' + inclus_block() + reviews_block()
             + "<h2>" + bi("Vous aimerez aussi", "You may also like") + "</h2>\n" + grid(others, "fr")
             + f'<p>{bi("Voir aussi", "See also")} : <a href="{LAND["main"][0]}">faux ongles press-on à l\'île Maurice</a> · <a href="{LAND["main"][1]}">press-on nails in Mauritius</a></p>\n</main>\n'
             + '<script src="/config.js" defer></script><script src="/product.js" defer></script><script src="/pages.js" defer></script><script src="/live.js" defer></script><script src="/wa.js" defer></script><script src="/guide.js" defer></script>\n' + footer("fr"))
@@ -397,7 +422,12 @@ purls = [product_page(p, i) for i, p in enumerate(products)]
 
 # Product pages Google already crawled under their old names. GitHub Pages cannot send a 301, so each old
 # address gets a tiny page that redirects at once and names the new page as canonical.
-OLD_URLS = {"/p/burgendy-cateye-square/": "/p/oeil-de-chat-bordeaux-carre/",
+OLD_URLS = {"/p/french-y2k-amande/": "/p/french-long-cateye-amande/",
+            "/p/bordeaux-paillete-amande/": "/p/burgendy-almond-amande/",
+            "/p/french-osmanthus-court/": "/p/french-gold-cateye-court/",
+            "/p/lait-d-abricot-carre-court/": "/p/milky-white-cateye-carre-court/",
+            "/p/oeil-de-chat-automne-carre-court/": "/p/cateye-square-red-carre-court/",
+            "/p/burgendy-cateye-square/": "/p/oeil-de-chat-bordeaux-carre/",
             "/p/colorful-cateye-french-square/": "/p/french-oeil-de-chat-multicolore-carre/"}
 for old, new in OLD_URLS.items():
     if new in purls:
