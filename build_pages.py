@@ -417,6 +417,19 @@ for u in purls:
     sm.append(f"  <url><loc>{SITE}{u}</loc></url>")
 sm.append("</urlset>")
 write("sitemap.xml", "\n".join(sm) + "\n")
+
+# Meta catalog feed (Commerce Manager reads https://pinktips.mu/feed.csv every day): same products, prices and photos as the pages
+_fb = io.StringIO()
+_fw = csv.writer(_fb, lineterminator="\n")
+_fw.writerow(["id", "title", "description", "availability", "condition", "price", "link", "image_link", "brand"])
+for p in products:
+    _core = p["name"] + (f" ({p['variant']})" if p["variant"] else "")
+    _kind = "pour les pieds " if p["feet"] else ""
+    _var = f" ({p['variant']})" if p["variant"] else ""
+    _fw.writerow([p["slug"], _core, f"Set de faux ongles press-on {_kind}« {p['name']} »{_var}, fait main à l'île Maurice. Réutilisable, posé en 1 minute.",
+                  "out of stock" if p["out"] else "in stock", "new", f"{p['price']}.00 MUR", f"{SITE}/p/{p['slug']}/",
+                  f"{SITE}/img/products/{p['base']}.jpg" if p["base"] else p["photo"], "Pink Tips"])
+write("feed.csv", _fb.getvalue())
 print(len(products), "products,", len(urls), "landing pages,", len(purls), "product pages; titles:")
 for k, u in urls.items():
     t = re.search(r"<title>(.*?)</title>", open(u.strip("/") + "/index.html", encoding="utf-8").read()).group(1)
