@@ -454,7 +454,8 @@ OLD_URLS = {"/p/french-y2k-amande/": "/p/french-long-cateye-amande/",
             "/p/bordeaux-paillete-amande/": "/p/burgendy-almond-amande/",
             "/p/french-osmanthus-court/": "/p/french-gold-cateye-court/",
             "/p/lait-d-abricot-carre-court/": "/p/milky-white-cateye-carre-court/",
-            "/p/oeil-de-chat-automne-carre-court/": "/p/cateye-square-red-carre-court/",
+            "/p/oeil-de-chat-automne-carre-court/": "/p/oeil-de-chat-rouge-carre-court/",
+            "/p/cateye-square-red-carre-court/": "/p/oeil-de-chat-rouge-carre-court/",
             "/p/burgendy-cateye-square/": "/p/oeil-de-chat-bordeaux-carre/",
             "/p/colorful-cateye-french-square/": "/p/french-oeil-de-chat-multicolore-carre/"}
 for old, new in OLD_URLS.items():
