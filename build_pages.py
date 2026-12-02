@@ -426,7 +426,7 @@ def product_page(p, i):
     body = (head("fr", title, meta, url, (), ld, "product", img_abs) + product_header() + '<main class="wrap">\n' + crumb
             + '<div class="prod">\n<div><img ' + pic(p, "(min-width: 760px) 480px, 100vw", first=True) + f' alt="{esc(core)}"></div>\n<div>\n'
             + f"<h1>{bi(esc(core), esc(core_en))} · {bi('faux ongles press-on', 'press-on nails')}</h1>\n"
-            + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p>{avail}</p>\n' + szs
+            + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p class="hand">' + bi("Fait main à Maurice · Réutilisable · Tailles XS à L", "Handmade in Mauritius · Reusable · Sizes XS to L") + f'</p>\n<p>{avail}</p>\n' + szs
             + "<p>" + bi(esc(desc_fr), esc(desc_en)) + "</p>\n"
             + f'<div class="btnrow">{addcart}{order}<a class="ghost-btn" href="/#shop">{bi("Voir la collection", "See the collection")}</a></div>\n'
             + f'<ul class="facts">{facts}</ul>\n</div>\n</div>\n' + inclus_block() + reviews_block()
@@ -450,10 +450,13 @@ purls = [product_page(p, i) for i, p in enumerate(products)]
 
 # Product pages Google already crawled under their old names. GitHub Pages cannot send a 301, so each old
 # address gets a tiny page that redirects at once and names the new page as canonical.
-OLD_URLS = {"/p/french-y2k-amande/": "/p/french-long-cateye-amande/",
-            "/p/bordeaux-paillete-amande/": "/p/burgendy-almond-amande/",
-            "/p/french-osmanthus-court/": "/p/french-gold-cateye-court/",
-            "/p/lait-d-abricot-carre-court/": "/p/milky-white-cateye-carre-court/",
+OLD_URLS = {"/p/french-y2k-amande/": "/p/french-oeil-de-chat-long-amande/",
+            "/p/french-long-cateye-amande/": "/p/french-oeil-de-chat-long-amande/",
+            "/p/burgendy-almond-amande/": "/p/bordeaux-paillete-amande/",
+            "/p/french-osmanthus-court/": "/p/french-oeil-de-chat-dore-court/",
+            "/p/french-gold-cateye-court/": "/p/french-oeil-de-chat-dore-court/",
+            "/p/lait-d-abricot-carre-court/": "/p/oeil-de-chat-blanc-laiteux-carre-court/",
+            "/p/milky-white-cateye-carre-court/": "/p/oeil-de-chat-blanc-laiteux-carre-court/",
             "/p/oeil-de-chat-automne-carre-court/": "/p/oeil-de-chat-rouge-carre-court/",
             "/p/cateye-square-red-carre-court/": "/p/oeil-de-chat-rouge-carre-court/",
             "/p/burgendy-cateye-square/": "/p/oeil-de-chat-bordeaux-carre/",
