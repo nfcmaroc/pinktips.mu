@@ -19,6 +19,23 @@ WA = re.search(r'whatsapp: "(\d+)"', cfg).group(1)
 DELIVERY = int(re.search(r"delivery: (\d+)", cfg).group(1))
 IG = re.search(r'instagram: "([^"]+)"', cfg).group(1)
 TT = re.search(r'tiktok: "([^"]+)"', cfg).group(1)
+NAME_EN = json.loads(re.search(r"nameEn: (\{.*?\}),\n", cfg).group(1))   # same list as config.js, used by enName() in the browser
+
+
+def en_name(s):
+    """Same rule as enName() in config.js: longest phrase first, word by word, unknown words unchanged."""
+    w, out, i = s.split(" "), [], 0
+    while i < len(w):
+        for k in range(min(3, len(w) - i), 0, -1):
+            v = NAME_EN.get(" ".join(w[i:i + k]).lower())
+            if v is not None:
+                out.append(v)
+                i += k
+                break
+        else:
+            out.append(w[i])
+            i += 1
+    return " ".join(out)
 
 
 def slug(s):
@@ -189,11 +206,16 @@ def breadcrumb_ld(lang, items, url):
     return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": els}
 
 
-def grid(items, lang):
+def grid(items, lang, both=False):
     out = []
     for p in items:
+        n_en, v_en = en_name(p["name"]), en_name(p["variant"])
+        if both:
+            name, var = bi(esc(p["name"]), esc(n_en)), bi(esc(p["variant"]), esc(v_en))
+        else:
+            name, var = (esc(n_en), esc(v_en)) if lang == "en" else (esc(p["name"]), esc(p["variant"]))
         label = esc(p["name"] + (f" ({p['variant']})" if p["variant"] else ""))
-        out.append(f'<li class="pcard"><a href="/p/{p["slug"]}/"><img {pic(p, "(min-width: 760px) 25vw, 50vw")} alt="{label}"><b>{esc(p["name"])}</b><small>{esc(p["variant"])}</small><em>Rs {p["price"]}</em></a></li>')
+        out.append(f'<li class="pcard"><a href="/p/{p["slug"]}/"><img {pic(p, "(min-width: 760px) 25vw, 50vw")} alt="{label}"><b>{name}</b><small>{var}</small><em>Rs {p["price"]}</em></a></li>')
     return '<ul class="pgrid">' + "".join(out) + "</ul>"
 
 
@@ -313,7 +335,12 @@ QUOTE_FR = "« Je tenais absolument à te parler des ongles que j'ai achetés ch
 QUOTE_EN = "“I really wanted to tell you about the nails I bought from you: I wore them at the hotel this weekend and honestly they were incredible. They didn't move at all, even with all the swimming I did, and they were so comfortable I almost forgot I was wearing them. They are really high quality too. Thank you so much, I'm super happy!”"
 REVIEWS = [("r2", "Message d'une cliente : la taille S va très bien à sa fille, elle garde la M"),
            ("r4", "Message d'une cliente : ses ongles press-on sont très jolis"),
-           ("r3", "Message d'une cliente : colis reçu, ongles très jolis")]
+           ("r3", "Message d'une cliente : colis reçu, ongles très jolis"),
+           ('r8', "Message d'une cliente : c'est la première fois qu'elle met des press-on, ils sont très beaux"),
+           ('r9', "Message d'une cliente : ses ongles press-on sur la main, très jolis"),
+           ('r6', "Message d'une cliente : sets reçus, très jolis"),
+           ('r7', "Message d'une cliente : ses ongles press-on, la petite fille adore"),
+           ('r5', "Message d'une cliente : très belle, tient même sous l'eau")]
 
 
 def reviews_block(h="h2"):
@@ -332,6 +359,7 @@ def product_header():
 
 def product_page(p, i):
     core = p["name"] + (f" ({p['variant']})" if p["variant"] else "")
+    core_en = en_name(p["name"]) + (f" ({en_name(p['variant'])})" if p["variant"] else "")
     kind_fr = "pour les pieds " if p["feet"] else ""
     kind_en = "for toes " if p["feet"] else ""
     var = f" ({p['variant']})" if p["variant"] else ""
@@ -367,7 +395,7 @@ def product_page(p, i):
     ns = " data-needsize" if p["sizes"] and not p["out"] else ""
     order = (f'<a class="ghost-btn" data-order{ns} data-l="fr"{hid} href="https://wa.me/{WA}?text={urllib.parse.quote(msg_fr)}" rel="noopener">Commander sur WhatsApp</a>'
              f'<a class="ghost-btn" data-order{ns} data-l="en" hidden href="https://wa.me/{WA}?text={urllib.parse.quote(msg_en)}" rel="noopener">Order on WhatsApp</a>')
-    add_attrs = f'data-order data-addcart data-pid="{esc(p["id"])}" data-name="{esc(core)}" data-price="{p["price"]}" data-photo="/img/products/{p["base"]}-400.webp"' if p["base"] else f'data-order data-addcart data-pid="{esc(p["id"])}" data-name="{esc(core)}" data-price="{p["price"]}" data-photo=""'
+    add_attrs = f'data-order data-addcart data-pid="{esc(p["id"])}" data-name="{esc(core)}" data-name-en="{esc(core_en)}" data-price="{p["price"]}" data-photo="/img/products/{p["base"]}-400.webp"' if p["base"] else f'data-order data-addcart data-pid="{esc(p["id"])}" data-name="{esc(core)}" data-name-en="{esc(core_en)}" data-price="{p["price"]}" data-photo=""'
     addcart = (f'<button type="button" class="btn" {add_attrs} data-l="fr"{hid}>Ajouter au panier</button>'
                f'<button type="button" class="btn" {add_attrs} data-l="en" hidden>Add to cart</button>')
     avail = (f'<span class="avail{" out" if p["out"] else ""}" data-avail>'
@@ -394,15 +422,15 @@ def product_page(p, i):
                           '<b>Returns:</b> defective products only, within 7 days (<a href="/retours/">details</a>)') + "</li>")
     crumb = ('<p class="crumbs"><a href="/">' + bi("Accueil", "Home") + f'</a> › <a href="{land_fr}">'
              + bi("Faux ongles pour les pieds" if p["feet"] else "Faux ongles press-on Maurice", "Press-on toenails" if p["feet"] else "Press-on nails Mauritius")
-             + f"</a> › <span>{esc(core)}</span></p>")
+             + f"</a> › {bi(esc(core), esc(core_en))}</p>")
     body = (head("fr", title, meta, url, (), ld, "product", img_abs) + product_header() + '<main class="wrap">\n' + crumb
             + '<div class="prod">\n<div><img ' + pic(p, "(min-width: 760px) 480px, 100vw", first=True) + f' alt="{esc(core)}"></div>\n<div>\n'
-            + f"<h1>{esc(core)} · {bi('faux ongles press-on', 'press-on nails')}</h1>\n"
+            + f"<h1>{bi(esc(core), esc(core_en))} · {bi('faux ongles press-on', 'press-on nails')}</h1>\n"
             + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p>{avail}</p>\n' + szs
             + "<p>" + bi(esc(desc_fr), esc(desc_en)) + "</p>\n"
             + f'<div class="btnrow">{addcart}{order}<a class="ghost-btn" href="/#shop">{bi("Voir la collection", "See the collection")}</a></div>\n'
             + f'<ul class="facts">{facts}</ul>\n</div>\n</div>\n' + inclus_block() + reviews_block()
-            + "<h2>" + bi("Vous aimerez aussi", "You may also like") + "</h2>\n" + grid(others, "fr")
+            + "<h2>" + bi("Vous aimerez aussi", "You may also like") + "</h2>\n" + grid(others, "fr", both=True)
             + f'<p>{bi("Voir aussi", "See also")} : <a href="{LAND["main"][0]}">faux ongles press-on à l\'île Maurice</a> · <a href="{LAND["main"][1]}">press-on nails in Mauritius</a></p>\n</main>\n'
             + '<script src="/config.js" defer></script><script src="/product.js" defer></script><script src="/pages.js" defer></script><script src="/live.js" defer></script><script src="/wa.js" defer></script><script src="/guide.js" defer></script>\n' + footer("fr"))
     write(url.strip("/") + "/index.html", body)

@@ -54,7 +54,7 @@
     if (b.dataset.photo) { const im = new Image(); im.src = b.dataset.photo; im.width = im.height = 52; im.alt = ""; row.appendChild(im); }
     const tx = document.createElement("div"); tx.className = "addedp-txt";
     const h = document.createElement("b"); h.textContent = limit ? say("Stock limite atteint pour cette taille", "Stock limit reached for this size") : say("Ajouté au panier ✓", "Added to cart ✓");
-    const sp = document.createElement("span"); sp.textContent = b.dataset.name + (size ? " · " + say("Taille ", "Size ") + size : "");
+    const sp = document.createElement("span"); sp.textContent = say(b.dataset.name, b.dataset.nameEn || b.dataset.name) + (size ? " · " + say("Taille ", "Size ") + size : "");
     tx.append(h, sp); row.appendChild(tx);
     const btns = document.createElement("div"); btns.className = "addedp-btns";
     const go = document.createElement("a"); go.className = "btn"; go.href = "/#cart"; go.textContent = say("Voir le panier", "View cart");

@@ -56,6 +56,7 @@ const stockOf = (p, size) => (p.sized ? p.sizes[size] || 0 : p.stock);
 const $ = (s) => document.querySelector(s);
 const rs = (n) => "Rs " + n.toLocaleString("fr-FR");
 const t = (k) => T[lang][k];
+const dn = (s) => (lang === "en" ? enName(s) : s);   // product name or variant as shown in the chosen language
 
 // --- tracking (only runs when an ID is set in config.js) ---
 function track(event, data = {}) {
@@ -190,10 +191,10 @@ function addLabel(p, i) { return p.soldOut ? t("soldOut") : p.sized && !sel[p.id
 function renderGrid() {
   $("#grid").innerHTML = products.map((p, i) => `
     <article class="card${p.soldOut ? " out" : ""}">
-      <div class="pic"><a href="${pageOf(p)}"><img src="${esc(small(p))}"${srcset(p)}${DRIVE.test(p.photo) ? ` data-fb="${esc(img(p.photo, 400))}"` : ""} width="400" height="400" alt="${esc(p.name)}" loading="${i < 4 ? "eager" : "lazy"}" decoding="async"></a>
+      <div class="pic"><a href="${pageOf(p)}"><img src="${esc(small(p))}"${srcset(p)}${DRIVE.test(p.photo) ? ` data-fb="${esc(img(p.photo, 400))}"` : ""} width="400" height="400" alt="${esc(dn(p.name))}" loading="${i < 4 ? "eager" : "lazy"}" decoding="async"></a>
         ${p.soldOut ? `<span class="ribbon">${t("soldOut")}</span>` : ""}</div>
-      <h3><a href="${pageOf(p)}">${esc(p.name)}</a></h3>
-      <p class="variant">${esc(p.variant)}</p>
+      <h3><a href="${pageOf(p)}">${esc(dn(p.name))}</a></h3>
+      <p class="variant">${esc(dn(p.variant))}</p>
       ${sizesHtml(p, i)}
       <p class="price">${rs(p.price)}</p>
       <button class="btn small" data-add="${i}" ${p.soldOut || (p.sized && !sel[p.id]) ? "disabled" : ""}>${addLabel(p, i)}</button>
@@ -213,7 +214,7 @@ function renderCart() {
   $("#count").textContent = items.reduce((n, x) => n + x.q, 0);
   $("#lines").innerHTML = items.length ? items.map(({ p, q, size, k }) => `
     <li><img src="${esc(small(p))}" width="60" height="60" alt="">
-      <div><b>${esc(p.name)}</b>${p.variant ? `<small>${esc(p.variant)}</small>` : ""}${size ? `<small>${t("sizeLabel")} ${esc(size)}</small>` : ""}<span>${rs(p.price)}</span></div>
+      <div><b>${esc(dn(p.name))}</b>${p.variant ? `<small>${esc(dn(p.variant))}</small>` : ""}${size ? `<small>${t("sizeLabel")} ${esc(size)}</small>` : ""}<span>${rs(p.price)}</span></div>
       <div class="qty"><button data-dec="${esc(k)}">−</button><span>${q}</span><button data-inc="${esc(k)}" ${q >= stockOf(p, size) ? "disabled" : ""}>+</button></div></li>`).join("")
     : `<li class="empty">${t("empty")}</li>`;
   $("#total").textContent = rs(sub + (items.length ? fee() : 0));
@@ -241,8 +242,8 @@ function reveal() {
 // "added to cart" popup: keep shopping or go to checkout
 let addedTimer;
 function showAdded(p, size) {
-  $("#addedImg").src = small(p); $("#addedImg").alt = p.name;
-  $("#addedName").textContent = p.name + (p.variant ? " · " + p.variant : "") + (size ? " · " + t("sizeLabel") + " " + size : "");
+  $("#addedImg").src = small(p); $("#addedImg").alt = dn(p.name);
+  $("#addedName").textContent = dn(p.name) + (p.variant ? " · " + dn(p.variant) : "") + (size ? " · " + t("sizeLabel") + " " + size : "");
   $("#added").hidden = false;
   requestAnimationFrame(() => $("#added").classList.add("show"));
   $("#count").parentElement.classList.remove("bump"); void $("#count").offsetWidth; $("#count").parentElement.classList.add("bump");

@@ -24,4 +24,11 @@ const CONFIG = {
 
   metaPixel: "1186006247095459",
   tiktokPixel: "",
+
+  // English names shown when the visitor picks English (French words on the left, lower case). Words not listed stay as typed in the sheet.
+  // The sheet names, product addresses and tracking ids never change.
+  nameEn: {"œil-de-chat": "Cat-eye", "oeil-de-chat": "Cat-eye", "blanc laiteux": "Milky white", "bordeaux": "Burgundy", "burgendy": "Burgundy", "pailleté": "Glitter", "paillete": "Glitter", "rouge": "Red", "blanc": "White", "cerise": "Cherry", "fleur bleue": "Blue flower", "kaki": "Khaki", "multicolore": "Multicolor", "rose": "Pink", "strass": "Rhinestones", "lait d'abricot": "Apricot milk", "automne": "Autumn", "mains": "Hands", "pieds": "Toes", "set complet": "Full set", "carré court": "Short square", "ovale court": "Short oval", "rond court": "Short round", "amande court": "Short almond", "carré": "Square", "ovale": "Oval", "rond": "Round", "amande": "Almond", "court": "Short", "long": "Long"},
 };
+
+// "Carré court" -> "Short square": longest phrase first, word by word
+const enName = (s) => { const d = CONFIG.nameEn, w = String(s).split(" "), out = []; for (let i = 0; i < w.length;) { let n = 0; for (let k = Math.min(3, w.length - i); k > 0 && !n; k--) { const v = d[w.slice(i, i + k).join(" ").toLowerCase()]; if (v !== undefined) { out.push(v); n = k; } } if (!n) { out.push(w[i]); n = 1; } i += n; } return out.join(" "); };
