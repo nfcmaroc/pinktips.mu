@@ -40,3 +40,15 @@
 
   document.body.appendChild(a);
 })();
+
+// Reviews carousel: a thin progress bar under the strip shows how far along the swipe is.
+document.querySelectorAll(".rev-strip").forEach((s) => {
+  const bar = document.createElement("div"), fill = document.createElement("i");
+  bar.className = "rev-bar"; bar.appendChild(fill); s.after(bar);
+  const upd = () => {
+    const max = s.scrollWidth - s.clientWidth;
+    fill.style.width = (s.clientWidth / s.scrollWidth * 100) + "%";
+    fill.style.marginLeft = (max > 0 ? s.scrollLeft / max * (100 - s.clientWidth / s.scrollWidth * 100) : 0) + "%";
+  };
+  s.addEventListener("scroll", upd, { passive: true }); window.addEventListener("resize", upd); s.querySelectorAll("img").forEach((i) => i.addEventListener("load", upd)); upd();
+});
