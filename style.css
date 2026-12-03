@@ -211,11 +211,10 @@ main, #how, #about, #contact { scroll-margin-top: calc(var(--hh) + 16px); }
 @media (min-width: 760px) { .inclus { grid-template-columns: 1fr 1fr; padding: 2.4rem; } }
 .reviews { padding: 2.2rem 1.2rem; text-align: center; }
 .reviews p { color: #6e5257; margin-top: 0; }
-.rev-strip { display: flex; gap: .8rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .4rem 0 1rem; text-align: left; -webkit-overflow-scrolling: touch; }
+.rev-strip { scrollbar-width: none; display: flex; gap: .8rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .4rem 0 1rem; text-align: left; -webkit-overflow-scrolling: touch; }
 .rev-strip img { flex: 0 0 auto; height: 420px; width: auto; max-width: 78vw; object-fit: contain; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); scroll-snap-align: start; }
 .rev-quote { flex: 0 0 auto; width: 320px; max-width: 78vw; margin: 0; padding: 1.2rem; background: #fff; border-radius: 14px; box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); scroll-snap-align: start; align-self: stretch; display: flex; align-items: center; }
 .rev-quote p { margin: 0; font-size: .95rem; line-height: 1.55; color: #4a3438; font-style: italic; }
 .rev-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,.1); margin: 0 auto 1rem; max-width: 220px; overflow: hidden; }
 .rev-bar i { display: block; height: 100%; background: #b8506d; border-radius: 2px; }
-/* a mouse already gets the native scrollbar: hide the custom bar there */
-@media (hover: hover) and (pointer: fine) { .rev-bar { display: none; } }
+.rev-strip::-webkit-scrollbar { display: none; }

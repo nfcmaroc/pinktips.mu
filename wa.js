@@ -51,4 +51,18 @@ document.querySelectorAll(".rev-strip").forEach((s) => {
     fill.style.marginLeft = (max > 0 ? s.scrollLeft / max * (100 - s.clientWidth / s.scrollWidth * 100) : 0) + "%";
   };
   s.addEventListener("scroll", upd, { passive: true }); window.addEventListener("resize", upd); s.querySelectorAll("img").forEach((i) => i.addEventListener("load", upd)); upd();
+
+  // Auto-advance one review every few seconds while the strip is on screen; the first touch, click, wheel or key press stops it for good.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let on = false, timer;
+  const step = () => {
+    if (document.hidden) return;
+    const next = [...s.querySelectorAll("img")].find((i) => i.offsetLeft - s.offsetLeft > s.scrollLeft + 5);
+    const end = s.scrollLeft >= s.scrollWidth - s.clientWidth - 2;
+    s.scrollTo({ left: next && !end ? next.offsetLeft - s.offsetLeft : 0, behavior: "smooth" });
+  };
+  const stop = () => { clearInterval(timer); on = false; seen.disconnect(); };
+  ["pointerdown", "touchstart", "wheel", "keydown"].forEach((e) => s.addEventListener(e, stop, { once: true, passive: true }));
+  const seen = new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting) timer = setInterval(step, 3500); });
+  seen.observe(s);
 });
