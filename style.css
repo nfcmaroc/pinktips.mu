@@ -217,3 +217,5 @@ main, #how, #about, #contact { scroll-margin-top: calc(var(--hh) + 16px); }
 .rev-quote p { margin: 0; font-size: .95rem; line-height: 1.55; color: #4a3438; font-style: italic; }
 .rev-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,.1); margin: 0 auto 1rem; max-width: 220px; overflow: hidden; }
 .rev-bar i { display: block; height: 100%; background: #b8506d; border-radius: 2px; }
+/* a mouse already gets the native scrollbar: hide the custom bar there */
+@media (hover: hover) and (pointer: fine) { .rev-bar { display: none; } }
