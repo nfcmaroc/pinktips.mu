@@ -8,6 +8,8 @@ const CONFIG = {
 
   // Delivery price in rupees. null = "confirmed on WhatsApp".
   delivery: 100,
+  // Express La Poste (arrives in 2 days), price in rupees.
+  deliveryExpress: 130,
 
   instagram: "https://www.instagram.com/pinktips5/",
   tiktok: "https://www.tiktok.com/@pink_tips_mrw",

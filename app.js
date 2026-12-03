@@ -14,7 +14,7 @@ const T = {
     name: "Nom et prénom", address: "Adresse de livraison", phone: "Téléphone",
     order: "Commander sur WhatsApp", payNote: "Nous confirmons sur WhatsApp, puis vous payez par Juice.",
     delivery: "Livraison par La Poste partout à Maurice, ou retrait gratuit à Pamplemousses. Paiement par Juice après confirmation sur WhatsApp.",
-    deliveryTbc: "à confirmer", shipTitle: "Livraison", shipPost: "Envoi La Poste", shipPickup: "Retrait à Pamplemousses", free: "Gratuit", msgPickup: "Retrait à Pamplemousses (gratuit)",
+    deliveryTbc: "à confirmer", shipTitle: "Livraison", shipPost: "Envoi La Poste", shipExpress: "Envoi express (2 jours)", shipPickup: "Retrait à Pamplemousses", free: "Gratuit", msgPickup: "Retrait à Pamplemousses (gratuit)",
     msgHello: "Bonjour Pinktips ! Je voudrais commander :", msgDelivery: "Livraison", msgTotal: "Total",
     msgName: "Nom", msgAddress: "Adresse", msgPhone: "Téléphone",
     loadError: "Les produits n'ont pas pu être chargés. Rechargez la page dans un instant.",
@@ -36,7 +36,7 @@ const T = {
     name: "Full name", address: "Delivery address", phone: "Phone",
     order: "Order on WhatsApp", payNote: "We confirm on WhatsApp, then you pay with Juice.",
     delivery: "Delivery by La Poste all over Mauritius, or free pick-up in Pamplemousses. Pay with Juice after we confirm on WhatsApp.",
-    deliveryTbc: "to be confirmed", shipTitle: "Delivery", shipPost: "La Poste delivery", shipPickup: "Pick-up in Pamplemousses", free: "Free", msgPickup: "Pick-up in Pamplemousses (free)",
+    deliveryTbc: "to be confirmed", shipTitle: "Delivery", shipPost: "La Poste delivery", shipExpress: "Express delivery (2 days)", shipPickup: "Pick-up in Pamplemousses", free: "Free", msgPickup: "Pick-up in Pamplemousses (free)",
     msgHello: "Hello Pinktips! I would like to order:", msgDelivery: "Delivery", msgTotal: "Total",
     msgName: "Name", msgAddress: "Address", msgPhone: "Phone",
     loadError: "The products could not be loaded. Please reload the page in a moment.",
@@ -227,6 +227,7 @@ function applyLang() {
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
   document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   $("#shipPostPrice").textContent = CONFIG.delivery == null ? t("deliveryTbc") : rs(CONFIG.delivery);
+  $("#shipExpressPrice").textContent = rs(CONFIG.deliveryExpress);
   // ticker: the list twice, so the scroll loops without a gap
   $("#ticker").innerHTML = [...t("ticker"), ...t("ticker")].map((w) => `<span>${w}</span>`).join("");
   renderGrid(); renderCart(); reveal();
@@ -257,7 +258,8 @@ function hideAdded() {
 
 // delivery choice: La Poste (paid) or free pick-up; pick-up needs no address
 const pickup = () => $("input[name=ship]:checked").value === "pickup";
-const fee = () => (pickup() ? 0 : CONFIG.delivery || 0);
+const express = () => $("input[name=ship]:checked").value === "express";
+const fee = () => (pickup() ? 0 : express() ? CONFIG.deliveryExpress : CONFIG.delivery || 0);
 document.addEventListener("change", (e) => {
   if (e.target.name !== "ship") return;
   $("#addressField").hidden = pickup();
@@ -271,7 +273,7 @@ function setOpen(open) { $("#cart").hidden = $("#shade").hidden = !open; documen
 function whatsappMessage(form) {
   const { items, sub } = renderCart();
   const lines = items.map(({ p, q, size }) => `• ${q} × ${p.name}${p.variant ? " (" + p.variant + ")" : ""}${size ? " – " + t("msgSize") + " " + size : ""} – ${rs(p.price)} = ${rs(p.price * q)}`);
-  const deliv = pickup() ? t("msgPickup") : `${t("shipPost")} ${CONFIG.delivery == null ? t("deliveryTbc") : rs(CONFIG.delivery)}`;
+  const deliv = pickup() ? t("msgPickup") : express() ? `${t("shipExpress")} ${rs(CONFIG.deliveryExpress)}` : `${t("shipPost")} ${CONFIG.delivery == null ? t("deliveryTbc") : rs(CONFIG.delivery)}`;
   return [t("msgHello"), "", ...lines, "", `${t("msgDelivery")} : ${deliv}`, `*${t("msgTotal")} : ${rs(sub + fee())}*`, "",
     `${t("msgName")} : ${form.name.value.trim()}`, ...(pickup() ? [] : [`${t("msgAddress")} : ${form.address.value.trim()}`]), `${t("msgPhone")} : ${form.phone.value.trim()}`].join("\n");
 }
