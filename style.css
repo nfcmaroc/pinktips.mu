@@ -218,3 +218,26 @@ main, #how, #about, #contact { scroll-margin-top: calc(var(--hh) + 16px); }
 .rev-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,.1); margin: 0 auto 1rem; max-width: 220px; overflow: hidden; }
 .rev-bar i { display: block; height: 100%; background: #b8506d; border-radius: 2px; }
 .rev-strip::-webkit-scrollbar { display: none; }
+
+/* polish pass: same colours and fonts, tighter rhythm */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+h2 { font-size: clamp(1.7rem, 4.2vw, 2.3rem); line-height: 1.15; }
+a:focus-visible, button:focus-visible, .btn:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--rose-text); outline-offset: 3px; }
+main { padding-bottom: 1.5rem; }
+.card h3 { font-size: 1.4rem; line-height: 1.15; margin-bottom: .15rem; }
+.variant { margin-bottom: .35rem; }
+.price { font-size: 1.3rem; margin-bottom: .7rem; }
+.pic { transition: box-shadow .4s ease; }
+@media (hover: hover) { .card:hover .pic { box-shadow: 0 16px 30px -14px rgba(184,80,109,.6); } }
+.btn.small { border-color: var(--pink); transition: background .25s, color .25s, border-color .25s; }
+.inclus { max-width: 1100px; padding-inline: 1rem; gap: 1.6rem; }
+.inclus h2 { text-align: left; margin-bottom: .4rem; }
+.inclus ul { padding-left: 1.1rem; line-height: 1.6; }
+@media (min-width: 760px) { .inclus { gap: 3rem; padding: 3rem 1rem; } }
+.reviews { max-width: 1100px; margin: 0 auto; padding-inline: 1rem; }
+.rev-strip img, .rev-quote { box-shadow: 0 8px 20px -12px rgba(184,80,109,.45); }
+.steps { max-width: 760px; margin: 0 auto; padding-block: 2.2rem; line-height: 1.35; }
+.banner p { line-height: 1.65; }
+footer { padding: 3.5rem 1rem 4rem; }
+@media (max-width: 600px) { .grid { gap: 1.2rem .7rem; } .card h3 { font-size: 1.2rem; } .price { font-size: 1.2rem; } }
