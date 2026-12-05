@@ -56,9 +56,10 @@ body.pg { background: var(--petal); color: var(--ink); }
 .szl { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-right: .2rem; }
 .sz { min-width: 2.5rem; height: 2.5rem; padding: 0 .55rem; border-radius: 999px; border: 1px solid var(--pink); background: #fff; color: var(--rose-text); font: 500 .82rem/1 "Jost", system-ui, sans-serif; cursor: pointer; }
 .sz.on { background: var(--rose); border-color: var(--rose); color: #fff; }
-.sz.out, .sz:disabled { border-color: #d9c6ca; color: #b09ea2; background: #f7eff0; text-decoration: line-through; cursor: not-allowed; }
+.sz.out, .sz:disabled { border: 1px dashed #c9a8af; color: #a08a8f; cursor: not-allowed; text-decoration: line-through; text-decoration-thickness: 2px;
+  background: linear-gradient(to top right, transparent calc(50% - 1px), #c9a8af calc(50% - 1px), #c9a8af calc(50% + 1px), transparent calc(50% + 1px)), #f2e9ea; }
 .sz:focus-visible { outline: 2px solid var(--rose-text); outline-offset: 2px; }
-.szn { flex-basis: 100%; font-size: .72rem; color: var(--muted); }
+.szn { flex-basis: 100%; font-size: .78rem; font-weight: 500; color: var(--rose-text); }
 .sz-err { color: #b3261e; font-size: .85rem; margin: .3rem 0 0; }
 .sz-title { margin: 1rem 0 .3rem; font-weight: 500; }
 .sizes.left { justify-content: flex-start; }
