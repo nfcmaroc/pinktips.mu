@@ -46,11 +46,16 @@ $("#logout").onclick = () => { sessionStorage.removeItem("pw"); location.reload(
 if (password) login(password);
 
 // ---------- list ----------
+// a set is sold out when ticked, when Stock is 0, or when every size is at 0 (same rule as the shop)
+const isSold = (p) => p.rupture || p.stock <= 0 || Object.values(p.sizes || {}).every((n) => n === 0);
+
 function render() {
-  const out = items.filter((p) => p.rupture || p.stock <= 0).length;
+  const out = items.filter(isSold).length;
   $("#summary").textContent = `${items.length} produits · ${out} en rupture`;
   $("#list").innerHTML = items.map((p, i) => {
-    const sold = p.rupture || p.stock <= 0;
+    const sold = isSold(p);
+    const sizes = Object.entries(p.sizes || {}).map(([s, n]) =>
+      `<button type="button" class="sz${n === 0 ? " out" : ""}" data-i="${i}" data-s="${s}" aria-pressed="${n === 0}" aria-label="Taille ${s}${n === 0 ? " en rupture" : ""}">${s}</button>`).join("");
     return `<li class="item${sold ? " out" : ""}">
       <img src="${esc(thumb(p.photo))}" alt="" loading="lazy">
       <div class="info">
@@ -58,6 +63,7 @@ function render() {
         <span class="tag">${sold ? "Rupture" : "En stock"}</span>
         <span class="pr">Rs ${p.price}</span>
       </div>
+      <div class="szrow"><span>Rupture par taille</span>${sizes}</div>
       <div class="ctrl">
         <div class="step"><button data-i="${i}" data-d="-1" aria-label="Moins">−</button><output>${p.stock}</output><button data-i="${i}" data-d="1" aria-label="Plus">+</button></div>
         <label class="switch"><input type="checkbox" data-r="${i}" ${p.rupture ? "checked" : ""}><span></span>Rupture</label>
@@ -79,6 +85,11 @@ function save(p, now) {
 
 $("#list").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.s) { // tap a size: sold out (0) <-> available (empty)
+    const p = items[b.dataset.i];
+    p.sizes[b.dataset.s] = p.sizes[b.dataset.s] === 0 ? null : 0;
+    render(); save(p, true);
+  }
   if (b.dataset.d) {
     const p = items[b.dataset.i];
     p.stock = Math.max(0, p.stock + Number(b.dataset.d));
