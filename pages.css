@@ -32,6 +32,8 @@ body.pg { background: var(--petal); color: var(--ink); }
 @media (min-width: 760px) { .prod { grid-template-columns: 1fr 1fr; align-items: start; } }
 .prod img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 20px; background: var(--blush); }
 .price-big { font-family: var(--serif); font-size: 2.2rem; font-style: italic; color: var(--rose-text); margin: .2rem 0; font-variant-numeric: lining-nums; }
+/* phones: shorter photo and tighter title block, so the size choice and the Add button show sooner */
+@media (max-width: 759px) { .prod { gap: 1rem; } .prod img { aspect-ratio: 5 / 4; } .prod h1 { font-size: 1.7rem; line-height: 1.1; } .price-big { font-size: 1.8rem; } }
 .avail { display: inline-block; padding: .2rem .8rem; border-radius: 999px; background: #e7f6ec; color: #25643d; font-size: .8rem; }
 .avail.out { background: var(--blush); color: var(--rose-text); }
 .avail .o { display: none; }
