@@ -20,6 +20,7 @@
   // size choice: the order button needs a size first, and adds it to the WhatsApp message
   const box = document.querySelector("[data-sizes]");
   let chosen = "";
+  let cap = 99;   // stock limit for sets without sizes (toenails), filled from the live sheet
   if (box) box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-size]");
     if (!b || b.disabled) return;
@@ -83,7 +84,7 @@
     if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
     const key = chosen ? b.dataset.pid + "@@" + chosen : b.dataset.pid;
     const chip = chosen && box.querySelector('[data-size="' + chosen + '"]');
-    const max = chip ? parseInt(chip.dataset.stock) || 0 : 99;
+    const max = chip ? parseInt(chip.dataset.stock) || 0 : cap;
     const have = cart[key] || 0;
     if (have >= max) { showToast(b, chosen, true); return; }
     cart[key] = have + 1;
@@ -122,6 +123,7 @@
       (Object.keys(cols).length ? Object.keys(cols) : ["XS", "S", "M", "L"]).forEach((h) => { const v = cols[h] >= 0 ? (r[cols[h]] || "").trim() : ""; stocks[h] = v !== "" ? Math.max(0, parseInt(v) || 0) : base; });
       const sized = true;
       const total = Object.values(stocks).reduce((x, y) => x + y, 0);
+      if (!box) cap = Math.max(...Object.values(stocks));
       const out = !(total > 0) || /^(true|vrai|oui|x|1)$/i.test((r[5] || "").trim());
       if (sized && box) box.querySelectorAll("[data-size]").forEach((c) => {
         const n = stocks[c.dataset.size] || 0;

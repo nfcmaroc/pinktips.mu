@@ -18,7 +18,7 @@ const T = {
     msgHello: "Bonjour Pinktips ! Je voudrais commander :", msgDelivery: "Livraison", msgTotal: "Total",
     msgName: "Nom", msgAddress: "Adresse", msgPhone: "Téléphone",
     loadError: "Les produits n'ont pas pu être chargés. Rechargez la page dans un instant.",
-    sizeGuide: "Guide des tailles", sizeLabel: "Taille", sizePick: "Choisir une taille", sizeNote: "Taille barrée = rupture de stock", msgSize: "taille",
+    sizeGuide: "Guide des tailles", sizeLabel: "Taille", sizePick: "Choisir une taille", sizeNote: "Taille barrée = rupture de stock", msgSize: "taille", pieces24: "24 pièces, sans taille",
     returns: "Retours et échanges", addedTitle: "Ajouté au panier ✓", keepShopping: "Continuer mes achats", goCheckout: "Commander",
   },
   en: {
@@ -40,7 +40,7 @@ const T = {
     msgHello: "Hello Pinktips! I would like to order:", msgDelivery: "Delivery", msgTotal: "Total",
     msgName: "Name", msgAddress: "Address", msgPhone: "Phone",
     loadError: "The products could not be loaded. Please reload the page in a moment.",
-    sizeGuide: "Size guide", sizeLabel: "Size", sizePick: "Choose a size", sizeNote: "Crossed-out size = sold out", msgSize: "size",
+    sizeGuide: "Size guide", sizeLabel: "Size", sizePick: "Choose a size", sizeNote: "Crossed-out size = sold out", msgSize: "size", pieces24: "24 pieces, no size needed",
     returns: "Returns and exchanges", addedTitle: "Added to cart ✓", keepShopping: "Keep shopping", goCheckout: "Checkout",
   },
 };
@@ -106,6 +106,7 @@ function parseCSV(text) {
 const compactCSV = (rows) => rows.map((r) => r.map((c) => (/[",\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(",")).join("\n");
 let shown = "";   // the sheet text the grid was last drawn from
 
+const isToes = (name, variant) => { const s = (name + " " + variant).toLowerCase(); return /pieds|\btoes?\b/.test(s) && !s.includes("mains"); };
 function parseProducts(text) {
   const all = parseCSV(text);
   // every set comes in XS, S, M, L. Optional size columns in the sheet (header XS, S, M, L...) give the stock of one size
@@ -116,8 +117,10 @@ function parseProducts(text) {
     const [name, variant, price, photo, stock, rupture] = r;
     const sizes = {};
     for (const [h, i] of sizeCols) sizes[h] = i >= 0 && (r[i] || "").trim() !== "" ? Math.max(0, parseInt(r[i]) || 0) : Math.max(0, parseInt(stock) || 0);
-    const sized = true;
-    const total = Object.values(sizes).reduce((x, y) => x + y, 0);
+    // toenail sets (name has "pieds", not "mains") come as 24 pieces with no size: no picker, stock = the best size column
+    const sized = !isToes(name, variant);
+    const vals = Object.values(sizes);
+    const total = sized ? vals.reduce((x, y) => x + y, 0) : Math.max(...vals);
     return {
       id: (name + "|" + variant).trim(),
       name: name.trim(), variant: (variant || "").trim(),
@@ -182,7 +185,8 @@ const pageOf = (p) => "p/" + slug(p.name + " " + p.variant) + "/";
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function sizesHtml(p, i) {
-  if (!p.sized || p.soldOut) return `<div class="sizes"></div>`;   // kept (empty) so every card has the same six rows
+  if (!p.sized) return `<div class="sizes"><small class="szn">${t("pieces24")}</small></div>`;   // toenails: no size, just the piece count
+  if (p.soldOut) return `<div class="sizes"></div>`;   // kept (empty) so every card has the same six rows
   const chips = Object.entries(p.sizes).map(([sz, n]) => `<button type="button" class="sz${sel[p.id] === sz ? " on" : ""}${n > 0 ? "" : " out"}" data-size="${sz}" data-i="${i}" aria-pressed="${sel[p.id] === sz}" ${n > 0 ? "" : `disabled title="${t("soldOut")}"`}>${sz}</button>`).join("");
   const anyOut = Object.values(p.sizes).some((n) => n <= 0);
   return `<div class="sizes" role="group" aria-label="${t("sizeLabel")}"><span class="szl">${t("sizeLabel")}</span>${chips}${anyOut ? `<small class="szn">${t("sizeNote")}</small>` : ""}<a href="#" class="szg" data-guide>${t("sizeGuide")}</a></div>`;

@@ -61,13 +61,16 @@ for r in sheet_rows[1:]:
     m = re.search(r"/img/products/([^/]+)\.jpg$", photo)
     base_stock = int(stock) if stock.strip().isdigit() else 0
     sizes = {h: (max(0, int(re.sub(r"\D", "", r[i]) or 0)) if 0 <= i < len(r) and r[i].strip() != "" else base_stock) for h, i in SIZE_COLS}
-    total = sum(sizes.values())
+    feet = "pieds" in (name + " " + var).lower()
+    _t = (name + " " + var).lower()
+    nosize = bool(re.search(r"pieds|\btoes?\b", _t)) and "mains" not in _t   # toenail sets (French or English name): 24 pieces, no size
+    total = max(sizes.values()) if nosize else sum(sizes.values())
     products.append({
         "name": name.strip(), "variant": var.strip(), "price": int(re.sub(r"\D", "", price) or 0),
         "id": (name + "|" + var).strip(), "slug": slug(name + " " + var), "photo": photo.strip(), "base": m.group(1) if m else None,
-        "sizes": sizes,
+        "sizes": {} if nosize else sizes, "nosize": nosize,
         "out": not (total > 0) or rup.strip().lower() in ("true", "vrai", "oui", "x", "1"),
-        "feet": "pieds" in (name + " " + var).lower(),
+        "feet": feet,
     })
 assert products, "no products read from the sheet"
 
@@ -426,7 +429,7 @@ def product_page(p, i):
     body = (head("fr", title, meta, url, (), ld, "product", img_abs) + product_header() + '<main class="wrap">\n' + crumb
             + '<div class="prod">\n<div><img ' + pic(p, "(min-width: 760px) 480px, 100vw", first=True) + f' alt="{esc(core)}"></div>\n<div>\n'
             + f"<h1>{bi(esc(core), esc(core_en))} · {bi('faux ongles press-on', 'press-on nails')}</h1>\n"
-            + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p class="hand">' + bi("Fait main à Maurice · Réutilisable · Tailles XS à L", "Handmade in Mauritius · Reusable · Sizes XS to L") + f'</p>\n<p>{avail}</p>\n' + szs
+            + f'<p class="price-big" data-price>Rs {p["price"]}</p>\n<p class="hand">' + (bi("Fait main à Maurice · Réutilisable · 24 pièces, sans taille", "Handmade in Mauritius · Reusable · 24 pieces, no size needed") if p["nosize"] else bi("Fait main à Maurice · Réutilisable · Tailles XS à L", "Handmade in Mauritius · Reusable · Sizes XS to L")) + f'</p>\n<p>{avail}</p>\n' + szs
             + "<p>" + bi(esc(desc_fr), esc(desc_en)) + "</p>\n"
             + f'<div class="btnrow">{addcart}{order}<a class="ghost-btn" href="/#shop">{bi("Voir la collection", "See the collection")}</a></div>\n'
             + f'<ul class="facts">{facts}</ul>\n</div>\n</div>\n' + inclus_block() + reviews_block()
