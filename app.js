@@ -67,6 +67,11 @@ function track(event, data = {}) {
     gtag("event", ga, { currency: data.currency, value: data.value });
   }
 }
+// what the cart holds right now, in the shape the ad pixels expect (ids, total, currency)
+function cartData() {
+  const it = Object.entries(cart).map(([k, q]) => ({ p: products.find((x) => x.id === k.split(SEP)[0]), q })).filter((x) => x.p);
+  return { content_ids: it.map((x) => x.p.id), content_type: "product", value: it.reduce((n, x) => n + x.p.price * x.q, 0), currency: "MUR" };
+}
 function loadPixels() {
   if (CONFIG.analytics) {
     window.dataLayer = window.dataLayer || [];
@@ -291,14 +296,14 @@ document.addEventListener("click", (e) => {
     if (p.sized && !size) return;
     const k = keyOf(p, size);
     cart[k] = Math.min((cart[k] || 0) + 1, stockOf(p, size)); save(); renderCart(); showAdded(p, size);
-    track("AddToCart", { content_name: p.name + (size ? " " + size : ""), content_ids: [p.id], value: p.price, currency: "MUR" });
+    track("AddToCart", { content_name: p.name + (size ? " " + size : ""), content_ids: [p.id], content_type: "product", value: p.price, currency: "MUR" });
   }
   if (b.dataset.inc) { const [id, size = ""] = b.dataset.inc.split(SEP), p = products.find((x) => x.id === id); cart[b.dataset.inc] = Math.min(cart[b.dataset.inc] + 1, stockOf(p, size)); save(); renderCart(); }
   if (b.dataset.dec) { if (--cart[b.dataset.dec] <= 0) delete cart[b.dataset.dec]; save(); renderCart(); }
-  if (b.id === "openCart") { setOpen(true); track("InitiateCheckout"); }
+  if (b.id === "openCart") { setOpen(true); track("InitiateCheckout", cartData()); }
   if (b.id === "closeCart" || b.id === "keepShopping2") setOpen(false);
   if (b.id === "keepShopping") hideAdded();
-  if (b.id === "goCheckout") { hideAdded(); setOpen(true); track("InitiateCheckout"); }
+  if (b.id === "goCheckout") { hideAdded(); setOpen(true); track("InitiateCheckout", cartData()); }
 });
 $("#shade").onclick = () => setOpen(false);
 document.addEventListener("keydown", (e) => e.key === "Escape" && (setOpen(false), hideAdded()));
@@ -308,7 +313,9 @@ $("#checkout").addEventListener("submit", (e) => {
   const { items, sub } = renderCart();
   track("whatsapp_click", { value: sub, currency: "MUR" });
   // Meta Purchase = the customer sent the order on WhatsApp (payment is made afterwards, outside the site)
-  if (window.fbq) fbq("track", "Purchase", { value: sub + fee(), currency: "MUR", content_type: "product", content_ids: items.map(({ p }) => p.id), num_items: items.reduce((n, { q }) => n + q, 0) });
+  const buy = { value: sub + fee(), currency: "MUR", content_type: "product", content_ids: items.map(({ p }) => p.id), num_items: items.reduce((n, { q }) => n + q, 0) };
+  if (window.fbq) fbq("track", "Purchase", buy);
+  if (window.ttq) ttq.track("Purchase", buy); // same moment for TikTok
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(whatsappMessage(e.target))}`, "_blank");
 });
 
@@ -325,7 +332,7 @@ $("#lnkIg").href = $("#hdrIg").href = CONFIG.instagram; $("#lnkTt").href = $("#h
 firstProducts();
 applyLang();      // draws the cards at once when a copy exists
 // the product pages send "View cart" here (#cart): open the cart once the live stock has been checked
-const openCartFromHash = () => { if (location.hash === "#cart") { setOpen(true); track("InitiateCheckout"); } };
+const openCartFromHash = () => { if (location.hash === "#cart") { setOpen(true); track("InitiateCheckout", cartData()); } };
 refreshProducts()
   .then(() => { document.documentElement.dataset.fresh = "1"; openCartFromHash(); })
   .catch(() => {
