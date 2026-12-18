@@ -25,7 +25,7 @@ const CONFIG = {
   liveApi: "https://pinktips-live.cachets-maroc.workers.dev/",
 
   metaPixel: "1186006247095459",
-  tiktokPixel: "",
+  tiktokPixel: "DCIJ6K3C77UD1F5EFTD0",
 
   // English names shown when the visitor picks English (French words on the left, lower case). Words not listed stay as typed in the sheet.
   // The sheet names, product addresses and tracking ids never change.
