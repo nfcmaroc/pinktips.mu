@@ -58,7 +58,7 @@ for r in sheet_rows[1:]:
     if not r or not r[0].strip():
         continue
     name, var, price, photo, stock, rup = (r + [""] * 6)[:6]
-    m = re.search(r"/img/products/([^/]+)\.jpg$", photo)
+    m = re.search(r"/img/products/([\w-]+)\.jpg$", photo)   # letters, digits, dashes only: the name goes straight into HTML attributes
     base_stock = int(stock) if stock.strip().isdigit() else 0
     sizes = {h: (max(0, int(re.sub(r"\D", "", r[i]) or 0)) if 0 <= i < len(r) and r[i].strip() != "" else base_stock) for h, i in SIZE_COLS}
     feet = "pieds" in (name + " " + var).lower()
@@ -66,7 +66,7 @@ for r in sheet_rows[1:]:
     nosize = bool(re.search(r"pieds|\btoes?\b", _t)) and "mains" not in _t   # toenail sets (French or English name): 24 pieces, no size
     total = max(sizes.values()) if nosize else sum(sizes.values())
     products.append({
-        "name": name.strip(), "variant": var.strip(), "price": int(re.sub(r"\D", "", price) or 0),
+        "name": name.strip(), "variant": var.strip(), "price": int(re.sub(r"\D", "", re.sub(r"[.,]\d{1,2}$", "", price.strip())) or 0),   # "300.50" is 300, not 30050
         "id": (name + "|" + var).strip(), "slug": slug(name + " " + var), "photo": photo.strip(), "base": m.group(1) if m else None,
         "sizes": {} if nosize else sizes, "nosize": nosize,
         "out": not (total > 0) or rup.strip().lower() in ("true", "vrai", "oui", "x", "1"),
@@ -167,7 +167,7 @@ def head(lang, title, desc, canon, alternates=(), ld=(), og_type="website", og_i
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{SITE}{canon}">
-<meta property="og:image" content="{img}">
+<meta property="og:image" content="{esc(img)}">
 <meta property="og:locale" content="{'fr_MU' if lang == 'fr' else 'en_US'}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo/1-badge.svg">

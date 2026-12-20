@@ -33,8 +33,11 @@ function firstEmptyRow(sh) {
   return i === -1 ? names.length + 2 : i + 2;
 }
 
+// a text cell starting with = + - @ would run as a sheet formula: drop those leading characters
+const txt = (v) => String(v || "").replace(/^[=+\-@\s]+/, "");
+
 function put(sh, row, p) {
-  sh.getRange(row, 1, 1, 5).setValues([[p.name, p.variant || "", Number(p.price) || 0, p.photo || "", Math.max(0, Number(p.stock) || 0)]]);
+  sh.getRange(row, 1, 1, 5).setValues([[txt(p.name), txt(p.variant), Number(p.price) || 0, txt(p.photo), Math.max(0, Number(p.stock) || 0)]]);
   sh.getRange(row, 6).insertCheckboxes().setValue(p.rupture === true);
   // sizes are only written when the page sent them: null/missing -> empty cell, 0 -> sold out, n -> stock of that size
   if (p.sizes) sh.getRange(row, 7, 1, SIZES.length).setValues([SIZES.map((s) => (p.sizes[s] === null || p.sizes[s] === undefined ? "" : Math.max(0, Number(p.sizes[s]) || 0)))]);
@@ -62,8 +65,9 @@ function doPost(e) {
     ensureSizeHeaders(sh);
     if (req.action === "update" || req.action === "delete") {
       // refuse if the sheet changed under us (row moved), so we never edit the wrong product
+      if (!(req.row >= 2)) return out({ ok: false, error: "changed", rows: rows(sh) });
       const now = String(sh.getRange(req.row, 1).getValue()).trim();
-      if (req.row < 2 || now !== req.expect) return out({ ok: false, error: "changed", rows: rows(sh) });
+      if (now !== req.expect) return out({ ok: false, error: "changed", rows: rows(sh) });
       if (req.action === "update") put(sh, req.row, req.product);
       else sh.deleteRow(req.row);
     } else if (req.action === "add") {

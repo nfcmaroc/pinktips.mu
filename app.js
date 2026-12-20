@@ -129,7 +129,7 @@ function parseProducts(text) {
     return {
       id: (name + "|" + variant).trim(),
       name: name.trim(), variant: (variant || "").trim(),
-      price: parseInt(String(price).replace(/\D/g, "")) || 0,
+      price: parseInt(String(price).replace(/[.,]\d{1,2}$/, "").replace(/\D/g, "")) || 0, // "300.50" is 300, not 30050
       photo: (photo || "").trim(),
       sizes, sized, stock: total,
       soldOut: !(total > 0) || /^(true|vrai|oui|x|1)$/i.test((rupture || "").trim()),
@@ -173,7 +173,7 @@ function img(url, w) {
   return url.includes("images.unsplash.com") ? `${url}${url.includes("?") ? "&" : "?"}auto=format&fit=crop&w=${w}&h=${Math.round(w * 1.25)}&q=70` : url;
 }
 // local product photos exist in two WebP sizes (name-400.webp, name-800.webp); any other photo URL is used as it is
-const LOCAL = /\/img\/products\/([^/]+)\.jpg$/;
+const LOCAL = /\/img\/products\/([\w-]+)\.jpg$/; // letters, digits, dashes only: the name goes straight into HTML attributes
 const DRIVE = /googleusercontent\.com\/d\/([\w-]+)/;
 // file name (no size, no extension) of the local copy of a set's photo, if there is one. Photos hosted on Google Drive are copied into
 // img/products by build_pages.py as <slug>-<first 8 letters of the Drive id>: much faster and more reliable than Google's thumbnail address
@@ -224,7 +224,7 @@ function renderCart() {
   $("#lines").innerHTML = items.length ? items.map(({ p, q, size, k }) => `
     <li><img src="${esc(small(p))}" width="60" height="60" alt="">
       <div><b>${esc(dn(p.name))}</b>${p.variant ? `<small>${esc(dn(p.variant))}</small>` : ""}${size ? `<small>${t("sizeLabel")} ${esc(size)}</small>` : ""}<span>${rs(p.price)}</span></div>
-      <div class="qty"><button data-dec="${esc(k)}">−</button><span>${q}</span><button data-inc="${esc(k)}" ${q >= stockOf(p, size) ? "disabled" : ""}>+</button></div></li>`).join("")
+      <div class="qty"><button data-dec="${esc(k)}">−</button><span>${+q}</span><button data-inc="${esc(k)}" ${q >= stockOf(p, size) ? "disabled" : ""}>+</button></div></li>`).join("")
     : `<li class="empty">${t("empty")}</li>`;
   $("#total").textContent = rs(sub + (items.length ? fee() : 0));
   $("#order").disabled = !items.length;
@@ -316,7 +316,7 @@ $("#checkout").addEventListener("submit", (e) => {
   const buy = { value: sub + fee(), currency: "MUR", content_type: "product", content_ids: items.map(({ p }) => p.id), num_items: items.reduce((n, { q }) => n + q, 0) };
   if (window.fbq) fbq("track", "Purchase", buy);
   if (window.ttq) ttq.track("Purchase", buy); // same moment for TikTok
-  window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(whatsappMessage(e.target))}`, "_blank");
+  window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(whatsappMessage(e.target))}`, "_blank", "noopener");
 });
 
 // every wa.me link counts as a Meta "Contact" (the order form sends its own Purchase instead); same rule as pages.js
