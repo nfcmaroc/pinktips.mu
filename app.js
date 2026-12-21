@@ -279,12 +279,17 @@ document.addEventListener("change", (e) => {
 function save() { try { localStorage.cart = JSON.stringify(cart); } catch (e) { /* storage blocked: the cart lives in memory only */ } }
 function setOpen(open) { $("#cart").hidden = $("#shade").hidden = !open; document.body.classList.toggle("lock", open); }
 
+// Where the visitor came from (ad links carry ?utm_source=...&utm_content=fr|en). Kept on the device so it survives the trip to the cart.
+(() => { try { const q = new URLSearchParams(location.search), s = (q.get("utm_source") || "").replace(/[^\w-]/g, "").slice(0, 12);
+  if (s) localStorage.src = [s, (q.get("utm_content") || "").replace(/[^\w-]/g, "").slice(0, 6)].filter(Boolean).join("-"); } catch (e) { /* storage blocked: no source line */ } })();
+const srcLine = () => { try { return localStorage.src ? ["", `Ref : ${localStorage.src}`] : []; } catch (e) { return []; } };
+
 function whatsappMessage(form) {
   const { items, sub } = renderCart();
   const lines = items.map(({ p, q, size }) => `• ${q} × ${p.name}${p.variant ? " (" + p.variant + ")" : ""}${size ? " – " + t("msgSize") + " " + size : ""} – ${rs(p.price)} = ${rs(p.price * q)}`);
   const deliv = pickup() ? t("msgPickup") : express() ? `${t("shipExpress")} ${rs(CONFIG.deliveryExpress)}` : `${t("shipPost")} ${CONFIG.delivery == null ? t("deliveryTbc") : rs(CONFIG.delivery)}`;
   return [t("msgHello"), "", ...lines, "", `${t("msgDelivery")} : ${deliv}`, `*${t("msgTotal")} : ${rs(sub + fee())}*`, "",
-    `${t("msgName")} : ${form.name.value.trim()}`, ...(pickup() ? [] : [`${t("msgAddress")} : ${form.address.value.trim()}`]), `${t("msgPhone")} : ${form.phone.value.trim()}`].join("\n");
+    `${t("msgName")} : ${form.name.value.trim()}`, ...(pickup() ? [] : [`${t("msgAddress")} : ${form.address.value.trim()}`]), `${t("msgPhone")} : ${form.phone.value.trim()}`, ...srcLine()].join("\n");
 }
 
 document.addEventListener("click", (e) => {
